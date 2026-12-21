@@ -155,6 +155,7 @@ def _demo(messages: list[dict]) -> str:
                         "is given here — this is an administrative next step only."
                     ),
                     "action_needed": True,
+                    "next_step": "Contact the provider's office to send the missing information.",
                     "suggested_draft": "Follow up with the provider's office to resubmit the prior authorization with the missing information.",
                 })
 
@@ -165,6 +166,7 @@ def _demo(messages: list[dict]) -> str:
                 "2-3 business days; no action needed right now."
             ),
             "action_needed": False,
+            "next_step": None,
             "suggested_draft": None,
         })
 

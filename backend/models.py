@@ -47,7 +47,16 @@ class InboundMessage(BaseModel):
     subject: str
     plain_summary: str | None = None  # null if blocked / not yet processed
     action_needed: bool | None = None
+    next_step: str | None = None  # one short plain-English step for the caregiver
     blocked_reason: str | None = None  # "ai:injection-risk" / "ai:phishing"
     status: MessageStatus
-    raw_body: str | None = None  # only for URGENT escalations (verbatim excerpt)
+    raw_body: str | None = None  # only for URGENT / NEEDS_HUMAN (original text)
     created_at: str = ""  # ISO 8601 UTC — lets the frontend sort newest-first
+
+
+class ActivityEvent(BaseModel):
+    id: str
+    kind: str  # goal | draft | approval | reply | urgent | blocked | security
+    title: str
+    detail: str = ""
+    created_at: str = ""

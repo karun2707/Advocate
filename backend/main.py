@@ -22,6 +22,7 @@ import os
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -75,11 +76,21 @@ def health():
     return {"status": "ok", "inbox_address": agent.INBOX_ADDRESS}
 
 
+def _demo_tools_enabled() -> bool:
+    """Demo seed/reset are available in demo mode or when DEMO_TOOLS is set."""
+    return agentboxd_client._demo() or os.getenv("DEMO_TOOLS", "").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+
+
 @app.get("/api/config")
 def config():
     return {
         "inbox_address": agent.INBOX_ADDRESS,
         "demo_mode": agentboxd_client._demo(),
+        "demo_tools": _demo_tools_enabled(),
         "llm_provider": os.getenv("LLM_PROVIDER", "claude").lower(),
     }
 
@@ -87,6 +98,12 @@ def config():
 class GoalRequest(BaseModel):
     description: str
     patient_context: str = ""
+
+
+class DraftEditRequest(BaseModel):
+    subject: str | None = None
+    body: str | None = None
+    summary: str | None = None
 
 
 @app.post("/api/goals")
@@ -104,6 +121,17 @@ def list_drafts():
     return {"drafts": [d.model_dump() for d in agent.get_all_drafts()]}
 
 
+@app.patch("/api/drafts/{draft_id}")
+def edit_draft(draft_id: str, req: DraftEditRequest):
+    try:
+        draft = agent.edit_draft(
+            draft_id, subject=req.subject, body=req.body, summary=req.summary
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return draft.model_dump()
+
+
 @app.post("/api/drafts/{draft_id}/approve")
 def approve_draft(draft_id: str):
     try:
@@ -119,15 +147,44 @@ def approve_draft(draft_id: str):
 
 @app.delete("/api/drafts/{draft_id}")
 def delete_draft(draft_id: str):
-    if draft_id not in agent._drafts:
+    try:
+        agent.discard_draft(draft_id)
+    except ValueError:
         raise HTTPException(status_code=404, detail="Draft not found")
-    del agent._drafts[draft_id]
     return {"deleted": draft_id}
 
 
 @app.get("/api/inbox")
 def list_inbox():
     return {"messages": [m.model_dump() for m in agent.get_all_inbound()]}
+
+
+@app.get("/api/activity")
+def list_activity():
+    return {"events": [e.model_dump() for e in agent.get_activity()]}
+
+
+@app.get("/api/export")
+def export_care_log():
+    return PlainTextResponse(
+        agent.export_care_log(),
+        headers={"Content-Disposition": 'attachment; filename="advocate-care-log.txt"'},
+    )
+
+
+@app.post("/api/demo/seed")
+def demo_seed():
+    if not _demo_tools_enabled():
+        raise HTTPException(status_code=403, detail="Demo tools are disabled in live mode")
+    return agent.seed_demo()
+
+
+@app.post("/api/demo/reset")
+def demo_reset():
+    if not _demo_tools_enabled():
+        raise HTTPException(status_code=403, detail="Demo tools are disabled in live mode")
+    agent.reset_state()
+    return {"status": "reset"}
 
 
 @app.post("/api/pause")

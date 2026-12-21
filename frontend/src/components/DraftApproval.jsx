@@ -1,16 +1,17 @@
 import React, { useState } from 'react'
 import { api } from '../api.js'
 
-// 4.3 DraftApproval — pending drafts with per-card loading state.
-// A failed approve keeps the card in place with an inline error (the caregiver
-// must never be uncertain whether an email was sent).
+// Pending drafts with per-card loading, inline errors, and caregiver editing.
+// A failed approve keeps the card in place — the caregiver must never be
+// uncertain whether an email was sent.
 function DraftCard({ draft, onAction, paused }) {
   const [actionInFlight, setActionInFlight] = useState(false)
   const [cardError, setCardError] = useState(null)
+  const [editing, setEditing] = useState(false)
+  const [editSubject, setEditSubject] = useState(draft.subject)
+  const [editSummary, setEditSummary] = useState(draft.summary)
+  const [editBody, setEditBody] = useState(draft.body)
 
-  // Phase 2 marks these by appending "(SUGGESTED FOLLOW-UP …)" context into the
-  // goal and the suffix "(Suggested follow-up — review before sending)" to the
-  // summary — detect either marker so the amber label can't be missed.
   const suggested =
     (draft.summary || '').includes('SUGGESTED FOLLOW-UP') ||
     (draft.summary || '').includes('Suggested follow-up')
@@ -25,14 +26,14 @@ function DraftCard({ draft, onAction, paused }) {
     } catch (e) {
       const status = e.response?.status
       if (status === 422) {
-        setCardError('⚠ Could not send — recipient not on allowed list. Check Agentboxd settings.')
+        setCardError('Could not send — recipient not on the allowed list. Check Agentboxd settings.')
       } else if (status === 423) {
-        setCardError('⚠ Advocate is paused. Cannot send.')
+        setCardError('Advocate is paused. Cannot send.')
       } else if (status === 400) {
-        setCardError('⚠ Draft is no longer available.')
-        await onAction()  // refresh — draft is gone or already sent
+        setCardError('Draft is no longer available.')
+        await onAction()
       } else {
-        setCardError('⚠ Something went wrong. Email was not sent. Try again.')
+        setCardError('Something went wrong. Email was not sent. Try again.')
       }
     } finally {
       setActionInFlight(false)
@@ -47,107 +48,139 @@ function DraftCard({ draft, onAction, paused }) {
       await api.discardDraft(draft.id)
       await onAction()
     } catch (e) {
-      setCardError('⚠ Could not discard — please try again.')
+      setCardError('Could not discard — please try again.')
       setActionInFlight(false)
     }
   }
 
+  async function saveEdit() {
+    if (actionInFlight) return
+    if (!editSubject.trim() || !editBody.trim() || !editSummary.trim()) {
+      setCardError('Subject, summary, and body cannot be empty.')
+      return
+    }
+    setActionInFlight(true)
+    setCardError(null)
+    try {
+      await api.editDraft(draft.id, {
+        subject: editSubject,
+        summary: editSummary,
+        body: editBody,
+      })
+      setEditing(false)
+      await onAction()
+    } catch (e) {
+      setCardError(e.response?.data?.detail || 'Could not save your edits. Try again.')
+    } finally {
+      setActionInFlight(false)
+    }
+  }
+
+  function startEdit() {
+    setEditSubject(draft.subject)
+    setEditSummary(draft.summary)
+    setEditBody(draft.body)
+    setCardError(null)
+    setEditing(true)
+  }
+
   return (
-    <div
-      style={{
-        background: '#fff',
-        border: `1px solid ${suggested ? '#f59e0b' : '#e5e7eb'}`,
-        borderLeft: `4px solid ${suggested ? '#f59e0b' : '#2563eb'}`,
-        borderRadius: 8,
-        padding: 16,
-        marginBottom: 12,
-      }}
-    >
+    <div className={`item-card ${suggested ? 'suggested' : ''}`}>
       {suggested && (
-        <p style={{ margin: '0 0 8px', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#b45309' }}>
-          🤖 Suggested by Advocate based on a reply
-        </p>
+        <p className="card-eyebrow">Suggested by Advocate based on a reply</p>
       )}
-      <p style={{ margin: '0 0 4px', fontSize: 13, color: '#666' }}>
-        <strong style={{ color: '#111' }}>📧 To:</strong> {draft.to}
-      </p>
-      <p style={{ margin: '0 0 10px', fontSize: 13, color: '#666' }}>
-        <strong style={{ color: '#111' }}>Subject:</strong> {draft.subject}
-      </p>
-      {/* Summary box — the caregiver approves by reading this alone. */}
-      <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, padding: 10, marginBottom: 10 }}>
-        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>💬 {draft.summary}</p>
+      <p className="meta-line"><strong>To:</strong> {draft.to}</p>
+      <p className="meta-line"><strong>Subject:</strong> {draft.subject}</p>
+
+      {editing ? (
+        <div className="edit-form">
+          <div>
+            <label htmlFor={`subject-${draft.id}`}>Subject</label>
+            <input
+              id={`subject-${draft.id}`}
+              className="field"
+              value={editSubject}
+              onChange={(e) => setEditSubject(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor={`summary-${draft.id}`}>Plain-English summary</label>
+            <input
+              id={`summary-${draft.id}`}
+              className="field"
+              value={editSummary}
+              onChange={(e) => setEditSummary(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor={`body-${draft.id}`}>Email body</label>
+            <textarea
+              id={`body-${draft.id}`}
+              className="field"
+              rows={8}
+              value={editBody}
+              onChange={(e) => setEditBody(e.target.value)}
+            />
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="summary-box">
+            <strong>Plain-English summary</strong>
+            {draft.summary}
+          </div>
+          <details className="details-toggle">
+            <summary>Show full email</summary>
+            <pre className="code-block">{draft.body}</pre>
+          </details>
+        </>
+      )}
+
+      <div className="card-actions">
+        {editing ? (
+          <>
+            <button className="btn btn-success btn-sm" onClick={saveEdit} disabled={actionInFlight}>
+              {actionInFlight ? 'Saving…' : 'Save changes'}
+            </button>
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => { setEditing(false); setCardError(null) }}
+              disabled={actionInFlight}
+            >
+              Cancel
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="btn btn-success" onClick={approve} disabled={actionInFlight || paused}>
+              {actionInFlight ? 'Sending…' : 'Approve & Send'}
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={startEdit} disabled={actionInFlight}>
+              Edit
+            </button>
+            <button className="btn btn-outline-danger btn-sm" onClick={discard} disabled={actionInFlight}>
+              Discard
+            </button>
+          </>
+        )}
       </div>
-      <details style={{ marginBottom: 10 }}>
-        <summary style={{ cursor: 'pointer', fontSize: 13, color: '#666' }}>▶ Show full email</summary>
-        <pre
-          style={{
-            whiteSpace: 'pre-wrap',
-            fontFamily: 'ui-monospace, monospace',
-            fontSize: 13,
-            background: '#f9fafb',
-            border: '1px solid #e5e7eb',
-            borderRadius: 6,
-            padding: 10,
-            marginTop: 8,
-            maxHeight: 300,
-            overflow: 'auto',
-          }}
-        >
-          {draft.body}
-        </pre>
-      </details>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button
-          onClick={approve}
-          disabled={actionInFlight || paused}
-          title={paused ? 'Advocate is paused — cannot send' : ''}
-          style={{
-            background: paused || actionInFlight ? '#9ca3af' : '#10b981',
-            color: '#fff',
-            border: 'none',
-            borderRadius: 8,
-            padding: '8px 16px',
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: actionInFlight || paused ? 'not-allowed' : 'pointer',
-          }}
-        >
-          {actionInFlight ? 'Sending…' : '✓ Approve & Send'}
-        </button>
-        <button
-          onClick={discard}
-          disabled={actionInFlight}
-          style={{
-            background: 'transparent',
-            color: '#dc2626',
-            border: '1px solid #dc2626',
-            borderRadius: 8,
-            padding: '8px 16px',
-            fontSize: 14,
-            cursor: actionInFlight ? 'not-allowed' : 'pointer',
-          }}
-        >
-          ✕ Discard
-        </button>
-      </div>
-      {cardError && <p style={{ color: '#dc2626', fontSize: 13, margin: '8px 0 0' }}>{cardError}</p>}
+      {cardError && <p className="form-error">{cardError}</p>}
     </div>
   )
 }
 
 export default function DraftApproval({ pendingDrafts, onAction, paused }) {
   return (
-    <section style={{ background: '#fffbeb', border: '1px solid #e5e7eb', borderRadius: 8, padding: 16, marginBottom: 24 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px' }}>
-        📋 Pending Approval ({pendingDrafts.length})
-      </h2>
+    <section className="section">
+      <h2>Pending approval <span className="count">{pendingDrafts.length}</span></h2>
       {pendingDrafts.length === 0 ? (
-        <p style={{ color: '#666', fontSize: 14, margin: 0 }}>
-          No drafts waiting for approval. Submit a goal above to get started.
+        <p className="section-empty">
+          No drafts waiting for approval. Submit a goal above or load the demo scenario.
         </p>
       ) : (
-        pendingDrafts.map((d) => <DraftCard key={d.id} draft={d} onAction={onAction} paused={paused} />)
+        pendingDrafts.map((d) => (
+          <DraftCard key={d.id} draft={d} onAction={onAction} paused={paused} />
+        ))
       )}
     </section>
   )

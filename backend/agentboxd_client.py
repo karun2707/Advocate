@@ -32,6 +32,12 @@ def _demo() -> bool:
     return not os.getenv("AGENTBOXD_API_KEY", "").strip()
 
 
+def reset_demo_pause() -> None:
+    """Demo only: clear the local kill switch so a demo reset can send again."""
+    global _PAUSED
+    _PAUSED = False
+
+
 def _headers() -> dict:
     return {
         "Authorization": f"Bearer {os.getenv('AGENTBOXD_API_KEY')}",

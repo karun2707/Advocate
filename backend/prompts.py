@@ -86,6 +86,7 @@ Respond with ONLY a JSON object, no other text:
 {{
   "plain_summary": "plain English translation",
   "action_needed": true,
+  "next_step": "one short plain-English step the caregiver should take, or null",
   "suggested_draft": "plain-English description of a suggested follow-up, or null"
 }}
 

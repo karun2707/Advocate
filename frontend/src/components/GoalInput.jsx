@@ -1,8 +1,25 @@
 import React, { useState } from 'react'
 import { api } from '../api.js'
 
-// 4.2 GoalInput — the caregiver's primary interaction point.
-// Manages its own form state; calls refresh() from App on success.
+const EXAMPLES = [
+  {
+    label: 'Prior auth for refill',
+    description: "Dad's pharmacy says the metformin refill needs a prior auth from his cardiologist. Can you handle this?",
+    context: 'Medicare Advantage, cardiologist Dr. Chen at Toronto General, Shoppers Drug Mart pharmacy',
+  },
+  {
+    label: 'Appointment confirmation',
+    description: "Confirm Dad's cardiology appointment next Tuesday and ask what records to bring.",
+    context: 'Dr. Chen at Toronto General',
+  },
+  {
+    label: 'Records release',
+    description: "Request a copy of Dad's recent lab records to share with his new doctor.",
+    context: 'Toronto General Hospital, Dr. Chen',
+  },
+]
+
+// The caregiver's primary interaction point.
 export default function GoalInput({ onSubmitted, paused }) {
   const [description, setDescription] = useState('')
   const [patientContext, setPatientContext] = useState('')
@@ -26,8 +43,8 @@ export default function GoalInput({ onSubmitted, paused }) {
     setLastQuestion(null)
     try {
       await api.submitGoal(description, patientContext)
-      await onSubmitted()       // new draft cards appear immediately
-      setDescription('')       // clear only on success
+      await onSubmitted()
+      setDescription('')
       setPatientContext('')
     } catch (e) {
       const status = e.response?.status
@@ -35,8 +52,13 @@ export default function GoalInput({ onSubmitted, paused }) {
       if (status === 400 && typeof detail === 'string') {
         if (detail.includes('parse')) {
           setLocalError("Advocate couldn't process this goal — try rephrasing it")
-        } else if (detail.startsWith('Description')) {
-          setLocalError(detail)  // server-side validation (too long, etc.)
+        } else if (
+          detail.startsWith('Goal') ||
+          detail.startsWith('Draft') ||
+          detail.includes('invalid') ||
+          detail.includes('too long')
+        ) {
+          setLocalError(detail)
         } else {
           setLastQuestion(detail) // LLM uncertainty — keep description for refinement
         }
@@ -48,52 +70,63 @@ export default function GoalInput({ onSubmitted, paused }) {
     }
   }
 
+  function applyExample(ex) {
+    setDescription(ex.description)
+    setPatientContext(ex.context)
+    setLocalError(null)
+    setLastQuestion(null)
+  }
+
   return (
-    <section style={{ background: '#f0f9ff', border: '1px solid #e5e7eb', borderRadius: 8, padding: 16, marginBottom: 24 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px' }}>New Goal</h2>
+    <section className="section">
+      <h2>New goal</h2>
+      {!description && (
+        <div className="examples">
+          {EXAMPLES.map((ex) => (
+            <button key={ex.label} type="button" className="example-chip" onClick={() => applyExample(ex)}>
+              {ex.label}
+            </button>
+          ))}
+        </div>
+      )}
       <form onSubmit={handleSubmit}>
         <textarea
+          className="field"
           rows={3}
-          style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 14, padding: 8, borderRadius: 6, border: '1px solid #d1d5db' }}
           placeholder="e.g. Dad's pharmacy says the metformin refill needs a prior auth from his cardiologist. Can you handle this?"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
-        <input
-          style={{ width: '100%', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 14, padding: 8, borderRadius: 6, border: '1px solid #d1d5db', marginTop: 8 }}
-          placeholder="e.g. Medicare Advantage, cardiologist Dr. Chen at Toronto General, Shoppers Drug Mart pharmacy"
-          value={patientContext}
-          onChange={(e) => setPatientContext(e.target.value)}
-        />
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+        <div className="form-row">
+          <input
+            className="field"
+            placeholder="e.g. Medicare Advantage · cardiologist Dr. Chen at Toronto General · Shoppers Drug Mart pharmacy"
+            value={patientContext}
+            onChange={(e) => setPatientContext(e.target.value)}
+          />
+        </div>
+        <div className="form-actions">
+          <span className="section-note" style={{ margin: 0 }}>
+            Advocate drafts. You approve. Nothing sends on its own.
+          </span>
           <button
             type="submit"
+            className="btn btn-primary"
             disabled={localLoading || paused || !description.trim()}
             title={paused ? 'New goals cannot be submitted while paused' : ''}
-            style={{
-              background: paused ? '#9ca3af' : '#2563eb',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 8,
-              padding: '8px 16px',
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: paused || localLoading || !description.trim() ? 'not-allowed' : 'pointer',
-            }}
           >
             {paused ? 'Advocate is paused' : localLoading ? 'Drafting…' : 'Draft emails →'}
           </button>
         </div>
       </form>
 
-      {localError && <p style={{ color: '#dc2626', fontSize: 13, margin: '8px 0 0' }}>{localError}</p>}
+      {localError && <p className="form-error">{localError}</p>}
 
-      {/* Rule 5 made visible: uncertainty is a question, not an error. */}
       {lastQuestion && (
-        <div style={{ background: '#eff6ff', border: '1px solid #93c5fd', borderRadius: 8, padding: 12, marginTop: 10 }}>
-          <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#1d4ed8' }}>💬 Advocate needs more information:</p>
-          <p style={{ margin: '6px 0', fontSize: 14, fontStyle: 'italic' }}>“{lastQuestion}”</p>
-          <p style={{ margin: 0, fontSize: 13, color: '#666' }}>
+        <div className="uncertain-box">
+          <p><strong>Advocate needs more information:</strong></p>
+          <p style={{ fontStyle: 'italic', margin: '4px 0' }}>“{lastQuestion}”</p>
+          <p style={{ color: '#5b6b7a' }}>
             Update your goal description above to include this detail, then resubmit.
           </p>
         </div>

@@ -1,86 +1,55 @@
 import React from 'react'
 
-// 4.4 InboxView — translated replies + needs_human + urgent (persisted after
-// banner acknowledgment). Newest-first; badges by state.
+// Translated replies + needs_human + urgent. Newest-first; badges by state.
 function ReplyCard({ m }) {
   const isUrgent = m.status === 'urgent'
   const needsReview = m.status === 'needs_human'
   const actionNeeded = m.action_needed === true && !isUrgent && !needsReview
 
   const badge = isUrgent
-    ? { text: '⚠ URGENT', bg: '#dc2626' }
+    ? { text: 'Urgent', cls: 'badge-urgent' }
     : needsReview
-      ? { text: '👁 Needs Review', bg: '#f59e0b' }
+      ? { text: 'Needs review', cls: 'badge-amber' }
       : actionNeeded
-        ? { text: '⚡ Action Needed', bg: '#f59e0b' }
-        : { text: '✓ Processed', bg: '#10b981' }
+        ? { text: 'Action needed', cls: 'badge-amber' }
+        : { text: 'Processed', cls: 'badge-green' }
+
+  const cardClass = isUrgent
+    ? 'item-card urgent'
+    : needsReview
+      ? 'item-card reply-review'
+      : actionNeeded
+        ? 'item-card reply-action'
+        : 'item-card reply-processed'
 
   return (
-    <div
-      style={{
-        background: '#fff',
-        border: isUrgent ? '2px solid #dc2626' : '1px solid #e5e7eb',
-        borderRadius: 8,
-        padding: 16,
-        marginBottom: 12,
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-        <p style={{ margin: 0, fontSize: 13, color: '#666' }}>
-          <strong style={{ color: '#111' }}>From:</strong> {m.from_address}
-        </p>
-        <span
-          style={{
-            background: badge.bg,
-            color: '#fff',
-            borderRadius: 999,
-            padding: '2px 10px',
-            fontSize: 11,
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {badge.text}
-        </span>
+    <div className={cardClass}>
+      <div className="card-head">
+        <p className="meta-line"><strong>From:</strong> {m.from_address}</p>
+        <span className={`badge ${badge.cls}`}>{badge.text}</span>
       </div>
-      <p style={{ margin: '4px 0 10px', fontSize: 13, color: '#666' }}>
-        <strong style={{ color: '#111' }}>Subject:</strong> {m.subject}
-      </p>
+      <p className="meta-line"><strong>Subject:</strong> {m.subject}</p>
       {m.plain_summary ? (
-        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{m.plain_summary}</p>
+        <p className="reply-summary">{m.plain_summary}</p>
       ) : (
-        <p style={{ margin: 0, fontSize: 14, color: '#666', fontStyle: 'italic' }}>No summary available.</p>
+        <p className="section-empty">No summary available.</p>
       )}
-      {actionNeeded && (
-        <p style={{ margin: '8px 0 0', fontSize: 13, color: '#b45309' }}>
+      {m.next_step && (
+        <p className="next-step"><strong>Next step:</strong> {m.next_step}</p>
+      )}
+      {actionNeeded && !m.next_step && (
+        <p className="next-step">
           To follow up, describe what you need in the Goal box above.
         </p>
       )}
       {(needsReview || isUrgent) && m.raw_body && (
-        <details style={{ marginTop: 10 }}>
-          <summary style={{ cursor: 'pointer', fontSize: 13, color: '#666' }}>
-            ▶ {needsReview ? 'Show original message' : 'Show original message content'}
+        <details className="details-toggle">
+          <summary>
+            {needsReview ? 'Show original message' : 'Show original message content'}
           </summary>
-          <pre
-            style={{
-              whiteSpace: 'pre-wrap',
-              fontFamily: 'ui-monospace, monospace',
-              fontSize: 13,
-              background: '#fff',
-              border: isUrgent ? '2px dashed #dc2626' : '1px solid #e5e7eb',
-              borderRadius: 6,
-              padding: 10,
-              marginTop: 8,
-            }}
-          >
-            {m.raw_body}
-          </pre>
+          <pre className={`code-block ${isUrgent ? 'urgent' : ''}`}>{m.raw_body}</pre>
           {isUrgent && (
-            <p style={{ margin: '6px 0 0', fontSize: 12, color: '#666', fontStyle: 'italic' }}>
-              Exact excerpt — not translated by AI
-            </p>
+            <p className="excerpt-note">Exact excerpt — not translated by AI</p>
           )}
         </details>
       )}
@@ -90,12 +59,13 @@ function ReplyCard({ m }) {
 
 export default function InboxView({ messages }) {
   return (
-    <section style={{ background: '#f0fdf4', border: '1px solid #e5e7eb', borderRadius: 8, padding: 16, marginBottom: 24 }}>
-      <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 12px' }}>
-        📥 Replies — in plain English ({messages.length})
-      </h2>
+    <section className="section">
+      <h2>Replies — in plain English <span className="count">{messages.length}</span></h2>
+      <p className="section-note">
+        Every reply is summarized, never diagnosed. Urgent clinical language is shown verbatim.
+      </p>
       {messages.length === 0 ? (
-        <p style={{ color: '#666', fontSize: 14, margin: 0 }}>
+        <p className="section-empty">
           No replies yet. Sent emails will appear here when responses arrive.
         </p>
       ) : (
