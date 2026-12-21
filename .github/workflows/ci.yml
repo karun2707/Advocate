@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Backend tests + frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt pytest
+
+      - name: Compile backend
+        run: python -m compileall -q backend
+
+      - name: Run API tests in demo mode
+        run: python -m pytest -q
+        env:
+          LLM_PROVIDER: demo
+          AGENTBOXD_API_KEY: ""
+          WEBHOOK_SECRET: ""
+          DEMO_TOOLS: "1"
+          STATE_FILE: "off"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build dashboard
+        working-directory: frontend
+        run: npm run build

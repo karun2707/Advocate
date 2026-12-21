@@ -142,7 +142,7 @@
       <span class="chip"><b>02</b> You approve</span>
       <span class="chip"><b>03</b> Replies in plain English</span>
       <span class="chip"><b>04</b> Hostile mail blocked</span>
-      <span class="chip"><b>20</b> tests passing</span>
+      <span class="chip"><b>25</b> tests passing</span>
     </div>
 
     <div class="browser">
@@ -261,7 +261,7 @@
     </div>
     <div>
       <div class="shot"><img src="../assets/pdf/drafts.png" alt="Pending approval drafts with edit option" /></div>
-      <div class="caption">Pending approval: edit, approve, or discard. Every draft carries a plain-English summary.</div>
+      <div class="caption">Pending approval: edit, approve, or discard. Each draft shows a review-risk badge and a "Why this draft looks like this" trace.</div>
     </div>
   </div>
 
@@ -308,7 +308,7 @@
     <div class="card"><h3>Automatic to-do list</h3><p>Action-needed replies become tasks from the reply's next step. Check them off, reopen, add, or remove tasks.</p></div>
     <div class="card"><h3>Care profile &amp; care team</h3><p>Save patient, plan, doctor, pharmacy, medications, and notes once. A saved profile feeds every draft when context is blank.</p></div>
     <div class="card"><h3>Stale-email nudges</h3><p>Sent mail shows "Reply received" or "No reply yet". One click drafts a polite follow-up nudge for approval.</p></div>
-    <div class="card"><h3>Weekly summary &amp; print</h3><p>Pending, open tasks, urgent, blocked, and next actions at a glance — plus a print-friendly care sheet for a doctor visit.</p></div>
+    <div class="card"><h3>Weekly summary &amp; print</h3><p>Pending, open tasks, urgent, blocked, next actions, and "What Advocate did (last 7 days)" with a rough time-back estimate and printed basis.</p></div>
     <div class="card"><h3>Search &amp; reply filters</h3><p>One search box filters drafts, replies, blocked mail, and timeline. Chips narrow replies by state.</p></div>
     <div class="card"><h3>Durable care record</h3><p>Optional JSON snapshot keeps drafts, replies, tasks, profile, contacts, and audit events across restarts.</p></div>
   </div>
@@ -316,7 +316,7 @@
   <div class="two-col" style="gap: 12px;">
     <div>
       <div class="shot"><img src="../assets/pdf/summary.png" alt="Weekly summary panel" /></div>
-      <div class="caption">Weekly summary: what needs you now, open tasks, and the next actions.</div>
+      <div class="caption">Weekly summary: what needs you now, what Advocate did, and a rough time-back estimate with its basis printed.</div>
     </div>
     <div>
       <div class="shot"><img src="../assets/pdf/appeals.png" alt="Appeals and denial decoder panel" /></div>
@@ -340,8 +340,9 @@
   </div>
 
   <p class="small" style="margin-top: 10px;">
-    Other touches: toasts after actions, a live browser tab title with urgent and pending counts, care-log export, an
-    activity timeline with a "Chain verified" badge, and a plain-English glossary of 12 insurance terms.
+    Other touches: a reasoning trace and four automated checks on every draft, low/medium/high review-risk badges,
+    real Agentboxd labels on replies, audit JSON export, loading and retry states, toasts after actions, a live browser
+    tab title, care-log export, a "Chain verified" timeline, and a plain-English glossary of 12 insurance terms.
   </p>
 
   <div class="footer"><span><b>Advocate</b> · GenHacks 2026</span><span>Page 4 of 8</span></div>
@@ -374,7 +375,8 @@
         <li><b>Signed webhooks.</b> HMAC-SHA256 over "timestamp.raw body", 300-second window; bad signatures get 401.</li>
         <li><b>Kill switch.</b> Pause Advocate stops sends and returns HTTP 423 on approve attempts.</li>
         <li><b>No diagnosis.</b> Admin scope only; the system prompt forbids medical advice.</li>
-        <li><b>Hash-chained audit.</b> Each event stores the previous event's SHA-256 hash. Verify endpoint and UI badge detect edits.</li>
+        <li><b>Shows its work.</b> Every draft stores its reasoning trace and four deterministic checks; a low/medium/high risk badge sits on drafts and replies. Checks are a helper, not a guarantee.</li>
+        <li><b>Hash-chained audit + export.</b> Each event stores the previous event's SHA-256 hash. Verify endpoint, UI badge, and JSON export make edits visible.</li>
         <li><b>Auto-reply guard.</b> ai:auto-reply is translated but never triggers a draft, so bots cannot loop.</li>
       </ul>
     </div>
@@ -432,10 +434,11 @@
       <h3>Trust &amp; data</h3>
       <ul>
         <li><b>audit.py</b> — SHA-256 hash chain (seal + verify)</li>
-        <li><b>care.py</b> — profile context line + weekly digest</li>
-        <li><b>knowledge.py</b> — goal templates + prompt hints</li>
+        <li><b>review.py</b> — draft reasoning trace, checks, risk level</li>
+        <li><b>care.py</b> — profile line, weekly digest + activity estimate</li>
+        <li><b>knowledge.py</b> — goal templates, prompt hints, playbooks</li>
         <li><b>storage.py</b> — atomic JSON snapshot, graceful fallback</li>
-        <li><b>tests/</b> — 20 pytest + TestClient API tests</li>
+        <li><b>tests/</b> — 25 pytest + TestClient API tests</li>
       </ul>
     </div>
     <div class="card">
@@ -457,7 +460,8 @@
     <span class="tag">Claude / Gemini / Ollama / demo</span>
     <span class="tag">Docker · Deployxa</span>
     <span class="tag">React + Vite</span>
-    <span class="tag">20 tests passing</span>
+    <span class="tag">GitHub Actions CI</span>
+    <span class="tag">25 tests passing</span>
   </div>
 
   <p class="small" style="margin-top: 10px;">
@@ -479,15 +483,15 @@
   </p>
 
   <div class="grid proof-stats">
-    <div class="proof"><div class="v">20 / 20</div><div class="l">API tests passed</div></div>
-    <div class="proof"><div class="v">16</div><div class="l">New capabilities in v1.2</div></div>
-    <div class="proof"><div class="v">6 / 6</div><div class="l">Browser smoke checks</div></div>
+    <div class="proof"><div class="v">25 / 25</div><div class="l">API tests passed</div></div>
+    <div class="proof"><div class="v">6</div><div class="l">New upgrades in v1.3</div></div>
+    <div class="proof"><div class="v">17 / 17</div><div class="l">Browser checks</div></div>
     <div class="proof"><div class="v">390px</div><div class="l">Mobile layout ready</div></div>
   </div>
 
   <div class="two-col" style="gap: 14px; margin-bottom: 12px;">
     <div>
-      <h3 style="font-size: 12px; margin-bottom: 5px;">Covered by the 20-test suite</h3>
+      <h3 style="font-size: 12px; margin-bottom: 5px;">Covered by the 25-test suite</h3>
       <ul class="checklist">
         <li>Goal → draft → edit → approve → double-approve rejection → discard</li>
         <li>Security gate: AI and local injection, phishing, DMARC fail, withheld, needs-human, unscreened, pending, AI off, unscored</li>
@@ -498,6 +502,7 @@
         <li>Templates, appeal drafts, denial decoder, task auto-create and CRUD</li>
         <li>Profile and contacts validation; nudges and duplicate guard</li>
         <li>Audit chain tamper detection; weekly summary; persistence round-trip</li>
+        <li>Draft reasoning, checks, and risk refresh on edit; inbound labels; digest activity + time-back estimate; audit JSON export</li>
       </ul>
       <div class="card card-white" style="margin-top: 10px; padding: 10px 12px;">
         <h3 style="font-size: 10.5px;">Run it yourself (demo mode, no keys)</h3>
@@ -510,7 +515,7 @@
       <div class="caption">Activity timeline with "Chain verified" badge.</div>
       <div class="card" style="margin-top: 9px; padding: 9px 11px;">
         <h3 style="font-size: 10.5px;">Checked in this environment</h3>
-        <p style="font-size: 8.8px;">pytest 20 passed · backend compiles · Vite production build passes · real screenshots from the served build · browser smoke check for template fill, denial decoding, task toggle, search filter, live tab title, and nudge creation.</p>
+        <p style="font-size: 8.8px;">pytest 25 passed · backend compiles · Vite production build passes · real screenshots from the served build · 17 browser checks for risk badges, labels, reasoning trace, audit JSON download, risky edit → high, error state + retry, and accessibility wiring.</p>
       </div>
       <div class="card card-white" style="margin-top: 7px; padding: 9px 11px;">
         <h3 style="font-size: 10.5px;">Not checked here (no keys / no engine)</h3>
@@ -521,7 +526,7 @@
 
   <div class="card card-white" style="padding: 10px 12px;">
     <h3 style="font-size: 10.5px;">Demo flow for a 60-second judge walkthrough</h3>
-    <p style="font-size: 9px;">Load demo scenario → see the urgent alert and weekly summary → edit or approve a draft → open the action-needed reply and its next step → open the to-do list → open the blocked log ("Content withheld") → decode the sample denial letter → check the timeline "Chain verified" badge → pause Advocate.</p>
+    <p style="font-size: 9px;">Load demo scenario → see the urgent alert and weekly summary → open a draft's "Why this draft looks like this" panel → edit or approve a draft → open the action-needed reply and its next step → open the to-do list → open the blocked log ("Content withheld") → decode the sample denial letter → check the timeline "Chain verified" badge → download the audit log → pause Advocate.</p>
   </div>
 
   <div class="footer"><span><b>Advocate</b> · GenHacks 2026</span><span>Page 7 of 8</span></div>
@@ -549,7 +554,7 @@
     <div>
       <div class="side-card">
         <h3>Built with</h3>
-        <p>Python · FastAPI · Pydantic · React · Vite · Axios · CSS · Agentboxd · Claude · Google Gemini · Ollama · Docker · Deployxa · Pillow · FFmpeg · pytest · GitHub</p>
+        <p>Python · FastAPI · Pydantic · React · Vite · Axios · CSS · Agentboxd · Claude · Google Gemini · Ollama · Docker · Deployxa · Pillow · FFmpeg · pytest · GitHub · GitHub Actions</p>
       </div>
       <div class="side-card">
         <h3>Project links</h3>

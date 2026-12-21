@@ -35,9 +35,9 @@ Healthcare & Environmental
 
 ## Built with (25 tags max)
 
-Python, FastAPI, React, Vite, JavaScript, HTML, CSS, Pydantic, Axios, Agentboxd, Claude, Google Gemini, Ollama, Docker, Deployxa, Pillow, FFmpeg, pytest, GitHub
+Python, FastAPI, React, Vite, JavaScript, HTML, CSS, Pydantic, Axios, Agentboxd, Claude, Google Gemini, Ollama, Docker, Deployxa, Pillow, FFmpeg, pytest, GitHub, GitHub Actions
 
-*(19 tags. Optional extra tags if space remains: JSON, SHA-256, HMAC, Playwright-free CDP screenshots, GitHub Actions. Add "MedGemma" only if it works on the live URL.)*
+*(20 tags. Optional extra tags if space remains: JSON, SHA-256, HMAC, Playwright-free CDP screenshots. Add "MedGemma" only if it works on the live URL.)*
 
 ## Upload a file (35 MB max)
 
@@ -72,8 +72,12 @@ Caregivers describe a goal in plain English — "Dad's pharmacy says the metform
 9. **Keeps the care record.** A saved care profile (plan, doctor, pharmacy, medications, notes) feeds every draft when context is blank. A care-team address book stores pharmacies, insurers, and clinics. A to-do list, weekly summary, print-friendly care sheet, search and reply filters, and a plain-text care-log download keep the family organized.
 10. **Seals the audit trail.** Every goal, draft, edit, approval, nudge, reply, task, profile change, alert, hold, and block is written to an activity timeline where each event carries a SHA-256 hash of the previous event. The dashboard shows "Chain verified" and `GET /api/activity/verify` recomputes the chain and identifies the first changed event.
 11. **Stays available.** Optional JSON state persistence keeps drafts, replies, tasks, profile, contacts, and audit events across restarts. A visible kill switch (`Pause Advocate`) stops every send immediately and returns HTTP 423 on approve attempts.
+12. **Shows its work.** Every draft has a "Why this draft looks like this" panel: the specialist playbook, context used, trigger, guardrails, and four automated checks (recipient address, sensitive IDs or secrets, medical advice, instruction-like text). A visible review-risk badge (low / medium / high) sits on every draft and reply, and edits refresh the checks. The checks are a helper, not a guarantee — the caregiver is the final reviewer.
+13. **Surfaces the real security signal.** Replies show the Agentboxd labels that triggered the gate (for example `ai:urgent` and `ai:needs-human`). We do not invent a numeric "Agentboxd risk score."
+14. **Connects the impact story to the live product.** "What Advocate did (last 7 days)" lists actions from the hash-chained events, next to a rough admin-time-back estimate whose rates and basis are printed on screen. The UI labels it as an estimate, not a measured outcome.
+15. **Exports the audit record and stays usable.** Download audit log returns `advocate-audit-log.json` with export time, chain verification, and every event. The dashboard shows a loading state, a friendly error state with Retry, and a connection banner that keeps the last known data. A skip link, focus outlines, screen-reader labels, and an alert role cover keyboard and screen-reader basics.
 
-One click in demo mode loads a complete caregiving scenario: two sent emails, two pending drafts, four replies (processed, action needed, needs review, urgent), two blocked attacks, a care profile, four care-team contacts, three tasks, and a hash-chained timeline. Judges can try every feature without API keys.
+One click in demo mode loads a complete caregiving scenario: two sent emails, two pending drafts, four replies (processed, action needed, needs review, urgent), two blocked attacks, a care profile, four care-team contacts, three tasks, and a 15-event hash-chained timeline. Judges can try every feature without API keys.
 
 ## How we built it
 
@@ -85,11 +89,13 @@ One click in demo mode loads a complete caregiving scenario: two sent emails, tw
 
 **New modules for v1.2.** `audit.py` implements the SHA-256 hash chain. `care.py` builds the profile context line and the weekly digest. `knowledge.py` holds goal templates and request-type hints. `storage.py` handles atomic JSON snapshots with a graceful fallback. `agent.py` adds appeals, the denial decoder, tasks, profile, contacts, nudges, summary, and state restore without moving logic into HTTP handlers.
 
-**Dashboard.** React + Vite with a brand stylesheet from `assets/brand/` (Ink navy, Teal, Paper, Segoe UI). Main components cover status tiles, goal input, approval queue with inline editing, sent mail with reply status and nudges, to-do list, replies, blocked log, urgent banner; panels hold weekly summary, appeals and denial decoder, care profile and care team, timeline, and glossary; UI helpers hold toasts and the search/filter bar. It polls every 5 seconds, updates the browser tab title with urgent and pending counts, works at 390px mobile width, and has print rules for a clean care summary.
+**New for v1.3.** `review.py` holds the deterministic content checks, the risk level rule, and the reasoning-trace builder. `knowledge.py` adds specialist playbook labels and goal-type resolution. `care.py` adds last-7-days activity highlights and the time-back estimate with its printed basis. `GET /api/activity/export` returns the hash-chained record as JSON. `models.py` stores `reasoning`, `review_checks`, `review_risk`, and inbound Agentboxd `labels`.
+
+**Dashboard.** React + Vite with a brand stylesheet from `assets/brand/` (Ink navy, Teal, Paper, Segoe UI). Main components cover status tiles, goal input, approval queue with inline editing and a "Why this draft" trace, sent mail with reply status and nudges, to-do list, replies with Agentboxd labels, blocked log, urgent banner; panels hold weekly summary with activity highlights and time-back estimate, appeals and denial decoder, care profile and care team, timeline with JSON export, and glossary; UI helpers hold toasts and the search/filter bar. It polls every 5 seconds, updates the browser tab title with urgent and pending counts, shows loading, connection-error, and retry states, works at 390px mobile width, and has print and accessibility rules (skip link, focus outlines, screen-reader labels, reduced motion).
 
 **Sponsor and deploy tools.** Agentboxd is the inbox and AI security-label layer Advocate depends on. Deployxa is the deploy target: a multi-stage `Dockerfile` builds the React app with Node 20, then a Python 3.12 image serves the dashboard at `/` and the API under `/api` on `${PORT:-8000}`. `PUBLIC_URL` auto-registers the webhook at startup. The app runs locally with zero keys in demo mode.
 
-**Testing and verification.** 20 pytest + FastAPI `TestClient` tests cover goal → draft → edit → approve → double-approve rejection → discard; the full security gate including every label and screening state; translation, next step, follow-up, urgent, and auto-reply guardrails; `ai:urgent` short-circuit; HMAC signature cases; pause/reset; demo-tool guards; templates; appeals; denial decoding; task auto-create and CRUD; profile and contacts validation; nudges; audit chain tamper detection; weekly summary; and persistence round-trips. The Vite production build passes, screenshots were captured from the running build with headless Chrome, and a browser smoke check exercised template fill, denial decoding, task toggling, search filtering, live tab title, and nudge creation.
+**Testing and verification.** 25 pytest + FastAPI `TestClient` tests cover goal → draft → edit → approve → double-approve rejection → discard; the full security gate including every label and screening state; translation, next step, follow-up, urgent, and auto-reply guardrails; `ai:urgent` short-circuit; HMAC signature cases; pause/reset; demo-tool guards; templates; appeals; denial decoding; task auto-create and CRUD; profile and contacts validation; nudges; audit chain tamper detection; weekly summary; persistence round-trips; draft reasoning, automated checks, and risk refresh on edit; inbound Agentboxd labels and risk; digest activity highlights and time-back estimate; and the audit JSON export. A GitHub Actions workflow runs the tests, backend compile, and frontend production build on every push and pull request. The Vite production build passes, screenshots were captured from the running build with headless Chrome, and a separate browser check verified risk badges, Agentboxd label chips, the reasoning panel, audit JSON download, a risky edit flipping the badge to high, the initial-load error state with retry, and accessibility wiring.
 
 **Brand and demo.** Logo, palette, and type rules live in `assets/brand/`. The 60-second demo film (`advocate-genhacks-60s.mp4`) and the dossier PDF were designed from the same brand system.
 
@@ -105,19 +111,22 @@ One click in demo mode loads a complete caregiving scenario: two sent emails, tw
 
 5. **An audit trail that cannot be quietly edited.** A timeline is only useful if it is trustworthy. We seal each event with a SHA-256 hash of the previous event and add a verify endpoint and UI badge. Tampering with an early event breaks every hash after it, which our tests prove.
 
-6. **Shipping a broad feature set without breaking the demo.** Sixteen new capabilities could easily make the app fragile. We kept the state model in agent collections, added one persistence layer, wrote the new backend work in small pure modules, and locked behavior with tests. Demo seed data gives judges every state in one click.
+6. **Shipping a broad feature set without breaking the demo.** Sixteen v1.2 capabilities and six v1.3 upgrades could easily make the app fragile. We kept the state model in agent collections, added one persistence layer, wrote the new backend work in small pure modules, and locked behavior with tests. Demo seed data gives judges every state in one click.
 
 7. **A demo that works without keys.** Live inbox and LLM credentials are not always available during judging. Demo mode uses canned but content-aware LLM replies, simulated sending, and a seed endpoint. The same API, approval gate, security gate, UI, and tests run unchanged when keys are added.
+
+8. **Making the AI explain itself honestly.** A reasoning panel is only useful if it describes what actually happened. We build the trace from real state — chosen playbook, context source, trigger, guardrails — and run deterministic checks instead of asking the model to grade itself. The risk badge gives a clear signal, and the UI says plainly that automated checks are a helper, not a guarantee.
 
 ## Accomplishments that we're proud of
 
 - **A complete, tested loop that a non-technical caregiver can use.** A plain-English goal becomes approvable emails, replies become plain English with next steps, and follow-ups loop back to the approval queue.
 - **A security gate we can actually demonstrate.** Five block reasons, five human-review conditions, an audit trail, and a blocked log that says "Content withheld — agent never saw this." Tests assert blocked bodies never appear in the API or export.
 - **Urgency handled before anything else.** Two independent paths lead to the same verbatim alert, and `ai:urgent` does not even wait for translation.
-- **16 capabilities beyond the core loop.** Templates and request types, appeal letter generator, denial decoder, automatic to-do list, care profile, care team, stale-email nudges, hash-chained audit timeline, weekly summary and print, durable state, richer health check, search and reply filters, toasts, live tab title, extended demo seed, and a 20-test suite.
+- **16 capabilities beyond the core loop in v1.2, plus 6 v1.3 upgrades.** Templates and request types, appeal letter generator, denial decoder, automatic to-do list, care profile, care team, stale-email nudges, hash-chained audit timeline, weekly summary and print, durable state, richer health check, search and reply filters, toasts, live tab title, and extended demo seed. v1.3 adds the reasoning trace, automated checks and risk badges, real Agentboxd labels on replies, digest activity with a transparent time-back estimate, audit JSON export, and loading/error plus accessibility states. All of it rests on a 25-test suite and GitHub Actions CI.
+- **An AI product that shows its work.** Any draft explains how it was shaped and which automated checks passed or warned. A risky edit visibly flips the badge to high before the caregiver can approve.
 - **An app that looks and feels finished.** Brand palette, responsive 390px mobile layout, print-friendly care sheet, toasts, live tab title, demo controls, one-click care-log download, and a 60-second film that explains the idea.
 - **A clean project shape.** Logic lives in focused backend modules and small React components split into sections, panels, and UI helpers.
-- **Honest verification.** 20 API tests pass, the production build passes, screenshots come from the real build, and the README clearly lists what was not checked in this environment.
+- **Honest verification.** 25 API tests pass, the production build passes, screenshots come from the real build, and the README clearly lists what was not checked in this environment.
 
 ## What we learned
 

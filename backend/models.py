@@ -38,6 +38,12 @@ class DraftEmail(BaseModel):
     kind: str = "email"  # email | follow_up | appeal | nudge
     source_draft_id: str | None = None
     sent_at: str | None = None
+    # Explainability + automated review (helper for the caregiver, not a guarantee).
+    specialist: str = ""  # playbook used, e.g. "Insurance & prior authorization"
+    goal_type: str = "auto"
+    reasoning: list[str] = Field(default_factory=list)  # short "why this draft" bullets
+    review_risk: str = "low"  # low | medium | high — from deterministic checks
+    review_checks: list[dict] = Field(default_factory=list)
 
 
 class InboundMessage(BaseModel):
@@ -52,6 +58,8 @@ class InboundMessage(BaseModel):
     status: MessageStatus
     raw_body: str | None = None  # only for URGENT / NEEDS_HUMAN (original text)
     created_at: str = ""  # ISO 8601 UTC — lets the frontend sort newest-first
+    labels: list[str] = Field(default_factory=list)  # Agentboxd security labels
+    review_risk: str = "low"  # low | medium | high — attention level for the caregiver
 
 
 class ActivityEvent(BaseModel):

@@ -103,7 +103,9 @@ export default function GoalInput({ onSubmitted, paused, templates, notify }) {
         </div>
       )}
       <form onSubmit={handleSubmit}>
+        <label htmlFor="goal-description" className="sr-only">What do you need help with?</label>
         <textarea
+          id="goal-description"
           className="field"
           rows={3}
           placeholder="e.g. Dad's pharmacy says the metformin refill needs a prior auth from his cardiologist. Can you handle this?"
@@ -111,8 +113,11 @@ export default function GoalInput({ onSubmitted, paused, templates, notify }) {
           onChange={(e) => setDescription(e.target.value)}
         />
         <div className="form-row">
+          <label htmlFor="patient-context" className="sr-only">Patient context (optional)</label>
           <input
+            id="patient-context"
             className="field"
+            aria-label="Patient context (optional). Leave blank to use your saved care profile."
             placeholder="e.g. Medicare Advantage · cardiologist Dr. Chen at Toronto General · Shoppers Drug Mart pharmacy (blank uses your care profile)"
             value={patientContext}
             onChange={(e) => setPatientContext(e.target.value)}
@@ -147,10 +152,10 @@ export default function GoalInput({ onSubmitted, paused, templates, notify }) {
         </p>
       </form>
 
-      {localError && <p className="form-error">{localError}</p>}
+      {localError && <p className="form-error" role="alert">{localError}</p>}
 
       {lastQuestion && (
-        <div className="uncertain-box">
+        <div className="uncertain-box" role="status" aria-live="polite">
           <p><strong>Advocate needs more information:</strong></p>
           <p style={{ fontStyle: 'italic', margin: '4px 0' }}>“{lastQuestion}”</p>
           <p style={{ color: '#5b6b7a' }}>

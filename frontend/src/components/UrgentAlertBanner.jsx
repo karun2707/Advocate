@@ -11,7 +11,7 @@ export default function UrgentAlertBanner({ urgentMessages, acknowledgedIds, onA
   const others = visible.length - 1
 
   return (
-    <div className="urgent-banner">
+    <div className="urgent-banner" role="alert" aria-live="assertive">
       <p className="urgent-title">URGENT MEDICAL ALERT</p>
       <div className="urgent-message">
         ⚠️ This may require immediate medical attention. Contact the patient's doctor or call 911 now.

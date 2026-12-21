@@ -73,7 +73,7 @@
       </p>
       <div class="band-chips">
         <span class="chip"><b>Draft</b> → <b>Approve</b> → <b>Translate</b> → <b>Block</b></span>
-        <span class="chip"><b>20</b> API tests passing</span>
+        <span class="chip"><b>25</b> API tests passing</span>
         <span class="chip"><b>Demo mode</b> · no keys needed</span>
       </div>
     </div>
@@ -116,6 +116,8 @@
         <p><b>Care-log export</b> — plain-text record plus a 12-term insurance glossary.</p>
         <p><b>Toasts &amp; live tab title</b> — urgent and pending counts in the browser tab.</p>
         <p><b>Durable state</b> — optional JSON snapshot keeps everything across restarts.</p>
+        <p><b>Reasoning trace &amp; risk badge</b> — why each draft was shaped that way, four automated checks, low/medium/high risk.</p>
+        <p><b>Audit JSON export</b> — structured timeline with chain proof; loading, error, and accessibility states.</p>
       </div>
     </div>
 
@@ -124,9 +126,9 @@
       <div class="cap">Production build · demo scenario loaded · 390px mobile supported.</div>
 
       <div class="proof">
-        <div><b>20 / 20</b><span>API tests pass</span></div>
-        <div><b>6 / 6</b><span>Browser checks</span></div>
-        <div><b>16</b><span>v1.2 capabilities</span></div>
+        <div><b>25 / 25</b><span>API tests pass</span></div>
+        <div><b>17 / 17</b><span>Browser checks</span></div>
+        <div><b>6</b><span>v1.3 upgrades</span></div>
         <div><b>390px</b><span>Mobile layout</span></div>
       </div>
 
@@ -138,14 +140,14 @@
           <li><b>Urgency verbatim.</b> The ai:urgent label skips translation and shows the original text with a 911 message.</li>
           <li><b>Signed webhooks.</b> HMAC-SHA256 over "timestamp.raw body", 300s window; bad signatures get 401.</li>
           <li><b>Kill switch.</b> Pause returns HTTP 423 on approve attempts.</li>
-          <li><b>Audit chain.</b> SHA-256 hash chain with "Chain verified" badge and verify endpoint.</li>
+          <li><b>Audit chain + export.</b> SHA-256 hash chain, "Chain verified" badge, verify endpoint, JSON export. Drafts explain themselves with a reasoning trace and four checks; risk badges are a helper, not a guarantee.</li>
           <li><b>Translate, never diagnose.</b> Admin scope only; no medical advice.</li>
         </ul>
       </div>
 
       <div class="card">
         <h3>Built with</h3>
-        <p>Python · FastAPI · Pydantic · React · Vite · Agentboxd · Claude · Gemini · Ollama · Docker · Deployxa · pytest</p>
+        <p>Python · FastAPI · Pydantic · React · Vite · Agentboxd · Claude · Gemini · Ollama · Docker · Deployxa · pytest · GitHub Actions</p>
       </div>
 
       <div class="quote">

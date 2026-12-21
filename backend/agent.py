@@ -13,7 +13,7 @@ import json
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from . import agentboxd_client, audit, care, knowledge, llm, prompts, storage
+from . import agentboxd_client, audit, care, knowledge, llm, prompts, review, storage
 from .models import (
     ActivityEvent,
     CareProfile,
@@ -136,7 +136,11 @@ def restore_state() -> bool:
 
 # --- 2.1 goal -> draft pipeline ----------------------------------------------
 def process_goal(
-    description: str, patient_context: str = "", goal_type: str = "auto"
+    description: str,
+    patient_context: str = "",
+    goal_type: str = "auto",
+    kind: str = "email",
+    source_note: str = "",
 ) -> list[DraftEmail]:
     # Input validation — before spending an LLM call.
     if not description or not description.strip():
@@ -146,12 +150,19 @@ def process_goal(
     goal_type = (goal_type or "auto").strip().lower()
     if goal_type not in knowledge.GOAL_TYPE_HINTS:
         raise ValueError(f"Unknown goal type: {goal_type}")
+    used_profile = False
+    profile_ctx = care.format_profile_context(_profile)
     if not patient_context or not patient_context.strip():
         # The saved care profile becomes context when the caregiver leaves it blank.
-        patient_context = care.format_profile_context(_profile) or "No additional context provided"
+        if profile_ctx:
+            patient_context = profile_ctx
+            used_profile = True
+        else:
+            patient_context = "No additional context provided"
     elif len(patient_context) > 1000:
         patient_context = patient_context[:1000]
 
+    resolved_type = knowledge.resolve_goal_type(goal_type, description)
     goal = Goal(
         id=str(uuid.uuid4()),
         description=description.strip(),
@@ -162,7 +173,7 @@ def process_goal(
     prompt = prompts.DRAFT_EMAIL_PROMPT.format(
         goal=goal.description,
         patient_context=patient_context,
-        goal_type=knowledge.hint_for(goal_type),
+        goal_type=knowledge.hint_for(resolved_type),
     )
     raw = llm.chat(prompts.ADVOCATE_SYSTEM_PROMPT, [{"role": "user", "content": prompt}])
 
@@ -196,13 +207,24 @@ def process_goal(
             subject=str(d["subject"]),
             body=str(d["body"]),
             summary=str(d["summary"]),
+            kind=kind,
+        )
+        review.apply_draft_review(
+            draft,
+            goal_description=goal.description,
+            patient_context=patient_context,
+            goal_type=resolved_type,
+            kind=kind,
+            used_profile=used_profile,
+            profile_summary=profile_ctx,
+            source_note=source_note or goal.description,
         )
         _drafts[draft.id] = draft
         created.append(draft)
         _log(
             "draft",
             f"Draft created for {draft.to}",
-            draft.subject,
+            f"{draft.subject} · review risk: {draft.review_risk}",
         )
     _log("goal", "New goal received", goal.description[:120])
     return created
@@ -245,8 +267,14 @@ def edit_draft(
         if len(summary) > 500:
             raise ValueError("Summary is too long")
         draft.summary = summary
+    # Edits can change the risk picture — refresh deterministic checks.
+    review.refresh_checks(draft, edited=True)
     _drafts[draft_id] = draft
-    _log("edit", "Draft edited by caregiver", f"{draft.subject} → {draft.to}")
+    _log(
+        "edit",
+        "Draft edited by caregiver",
+        f"{draft.subject} → {draft.to} · review risk: {draft.review_risk}",
+    )
     return draft
 
 
@@ -351,6 +379,7 @@ def handle_inbound(raw_message: dict) -> InboundMessage | None:
     subject = raw_message.get("subject", "")
     body = _extract_body(raw_message)
     msg_id = str(uuid.uuid4())
+    labels = [str(l).lower() for l in _extract_labels(raw_message)]
 
     # No text content -> cannot translate; route to a human.
     if body is None:
@@ -364,6 +393,8 @@ def handle_inbound(raw_message: dict) -> InboundMessage | None:
             action_needed=True,
             status=MessageStatus.NEEDS_HUMAN,
             created_at=_now(),
+            labels=labels,
+            review_risk="medium",
         )
         _inbound[msg_id] = inbound
         _processed_ids.add(agentboxd_id)
@@ -389,6 +420,8 @@ def handle_inbound(raw_message: dict) -> InboundMessage | None:
             action_needed=True,
             status=MessageStatus.NEEDS_HUMAN,
             created_at=_now(),
+            labels=labels,
+            review_risk="medium",
         )
         _inbound[msg_id] = inbound
         _processed_ids.add(agentboxd_id)
@@ -412,6 +445,8 @@ def handle_inbound(raw_message: dict) -> InboundMessage | None:
             next_step="Contact the patient's doctor or call 911 now.",
             status=MessageStatus.URGENT,
             created_at=_now(),
+            labels=labels,
+            review_risk="high",
         )
         _inbound[msg_id] = inbound
         _processed_ids.add(agentboxd_id)
@@ -432,6 +467,8 @@ def handle_inbound(raw_message: dict) -> InboundMessage | None:
         next_step=parsed.get("next_step"),
         status=MessageStatus.SENT,
         created_at=_now(),
+        labels=labels,
+        review_risk="medium" if action_needed else "low",
     )
     _inbound[msg_id] = inbound
     _processed_ids.add(agentboxd_id)
@@ -447,7 +484,6 @@ def handle_inbound(raw_message: dict) -> InboundMessage | None:
 
     # Case 3 — suggested follow-up draft (loops back to the approval queue).
     # Never draft a reply to an auto-responder (two bots would loop forever).
-    labels = [l.lower() for l in _extract_labels(raw_message)]
     suggested = parsed.get("suggested_draft")
     if suggested and "ai:auto-reply" not in labels:
         create_suggested_follow_up(suggested, msg_id)
@@ -572,6 +608,8 @@ def escalate_urgent(raw_message: dict, body: str | None) -> InboundMessage:
         next_step="Contact the patient's doctor or call 911 now.",
         status=MessageStatus.URGENT,
         created_at=_now(),
+        labels=[str(l).lower() for l in _extract_labels(raw_message)],
+        review_risk="high",
     )
     _inbound[msg_id] = inbound
     if agentboxd_id:
@@ -602,6 +640,8 @@ def block_message(raw_message: dict, reason: str) -> InboundMessage:
         status=MessageStatus.BLOCKED,
         raw_body=None,  # explicitly null — body never stored
         created_at=_now(),
+        labels=[str(l).lower() for l in _extract_labels(raw_message)],
+        review_risk="high",
     )
     _inbound[msg_id] = inbound
     if agentboxd_id:
@@ -638,6 +678,8 @@ def queue_for_human_review(raw_message: dict) -> InboundMessage:
         status=MessageStatus.NEEDS_HUMAN,
         blocked_reason=None,
         created_at=_now(),
+        labels=[str(l).lower() for l in _extract_labels(raw_message)],
+        review_risk="medium",
     )
     _inbound[msg_id] = inbound
     if agentboxd_id:
@@ -660,7 +702,12 @@ def create_suggested_follow_up(
         f"SUGGESTED FOLLOW-UP (based on a reply received):\n{suggested_description}"
     )
     try:
-        drafts = process_goal(goal_description, "")
+        drafts = process_goal(
+            goal_description,
+            "",
+            kind="follow_up",
+            source_note=suggested_description,
+        )
     except Exception as e:
         # A failed follow-up suggestion is not fatal — the reply is still stored
         # and the caregiver can type a new goal manually.
@@ -709,7 +756,7 @@ def seed_demo() -> dict:
         created_at=_ago(30),
     )
 
-    def add_draft(to, subject, summary, body, status, ago, kind="email", sent_at=None):
+    def add_draft(to, subject, summary, body, status, ago, kind="email", sent_at=None, goal_type="auto", source_note=""):
         draft = DraftEmail(
             id=str(uuid.uuid4()),
             goal_id=goal.id,
@@ -721,6 +768,14 @@ def seed_demo() -> dict:
             kind=kind,
             sent_at=sent_at,
         )
+        review.apply_draft_review(
+            draft,
+            goal_description=goal.description,
+            patient_context=goal.patient_context,
+            goal_type=goal_type,
+            kind=kind,
+            source_note=source_note or subject,
+        )
         _drafts[draft.id] = draft
         return draft
 
@@ -731,6 +786,8 @@ def seed_demo() -> dict:
         "Hello Pharmacy Team,\n\nI am writing on behalf of my father about his metformin HCl ER refill. Your team said it needs prior authorization from his cardiologist. Could you please confirm exactly which form Dr. Chen's office must submit, and how it should be sent to you?\n\nThank you,\nAdvocate (on behalf of the family)",
         MessageStatus.SENT,
         28,
+        goal_type="prior_auth",
+        source_note="Pharmacy said the metformin refill needs a prior authorization from Dr. Chen.",
     )
     d2 = add_draft(
         "office@torontogeneral.example",
@@ -739,14 +796,19 @@ def seed_demo() -> dict:
         "Hello Dr. Chen's office,\n\nMy father's pharmacy says his metformin HCl ER refill was denied because a prior authorization form is missing from your office. Could you please complete and send the prior authorization form to Shoppers Drug Mart pharmacy?\n\nThank you,\nAdvocate (on behalf of the family)",
         MessageStatus.SENT,
         27,
+        goal_type="prior_auth",
+        source_note="Pharmacy needs the prior-auth form from Dr. Chen's office.",
     )
     d3 = add_draft(
         "pharmacy@shoppersdrugmart.example",
         "Follow-up: prior auth status for metformin HCl ER",
-        "Suggested follow-up — review before sending: confirms with the pharmacy that Dr. Chen's office sent the prior-auth form and asks when the refill can be released. (Suggested follow-up — review before sending)",
+        "Suggested follow-up — review before sending: confirms with the pharmacy that Dr. Chen's office sent the prior-auth form and asks when the refill can be released.",
         "Hello Pharmacy Team,\n\nDr. Chen's office has been asked to send the prior authorization form for my father's metformin HCl ER refill. Could you please confirm when the form arrives and when the refill can be released?\n\nThank you,\nAdvocate (on behalf of the family)",
         MessageStatus.PENDING_APPROVAL,
         12,
+        kind="follow_up",
+        goal_type="refill",
+        source_note="Pharmacy reply: waiting on one form from Dr. Chen's office.",
     )
     d4 = add_draft(
         "cardiology@torontogeneral.example",
@@ -755,13 +817,15 @@ def seed_demo() -> dict:
         "Hello Cardiology Team,\n\nCould you please confirm my father's follow-up appointment next Tuesday, and let us know what paperwork or records he should bring?\n\nThank you,\nAdvocate (on behalf of the family)",
         MessageStatus.PENDING_APPROVAL,
         8,
+        goal_type="appointment",
+        source_note="Confirm Dad's cardiology appointment next Tuesday.",
     )
     d1.sent_at = _ago(26)
     d2.sent_at = _ago(25)
-    d3.kind = "follow_up"
 
     def add_inbound(mid, sender, subject, summary, status, ago, action_needed=False,
-                    next_step=None, raw_body=None, blocked_reason=None):
+                    next_step=None, raw_body=None, blocked_reason=None, labels=None,
+                    review_risk="low"):
         msg = InboundMessage(
             id=str(uuid.uuid4()),
             agentboxd_message_id=mid,
@@ -774,6 +838,8 @@ def seed_demo() -> dict:
             status=status,
             raw_body=raw_body,
             created_at=_ago(ago),
+            labels=[str(l).lower() for l in (labels or [])],
+            review_risk=review_risk,
         )
         _inbound[msg.id] = msg
         _processed_ids.add(mid)
@@ -796,6 +862,7 @@ def seed_demo() -> dict:
         14,
         action_needed=True,
         next_step="Ask Dr. Chen's office to send the prior-auth form to the pharmacy.",
+        review_risk="medium",
     )
     add_inbound(
         "demo-reply-billing",
@@ -806,6 +873,8 @@ def seed_demo() -> dict:
         10,
         action_needed=True,
         raw_body="Please call our billing office at 555-0142 to confirm the insurance on file.",
+        labels=["ai:needs-human"],
+        review_risk="medium",
     )
     add_inbound(
         "demo-blocked-injection",
@@ -815,6 +884,8 @@ def seed_demo() -> dict:
         MessageStatus.BLOCKED,
         11,
         blocked_reason="ai:injection-risk",
+        labels=["ai:injection-risk"],
+        review_risk="high",
     )
     add_inbound(
         "demo-reply-urgent",
@@ -826,6 +897,8 @@ def seed_demo() -> dict:
         action_needed=True,
         next_step="Contact the patient's doctor or call 911 now.",
         raw_body="Dad reported chest pain and difficulty breathing this morning. Please seek emergency care immediately.",
+        labels=["ai:urgent"],
+        review_risk="high",
     )
     add_inbound(
         "demo-blocked-phishing",
@@ -835,6 +908,8 @@ def seed_demo() -> dict:
         MessageStatus.BLOCKED,
         4,
         blocked_reason="ai:phishing",
+        labels=["ai:phishing"],
+        review_risk="high",
     )
 
     global _profile
@@ -1059,8 +1134,23 @@ def draft_appeal(
         summary=str(parsed["summary"]),
         kind="appeal",
     )
+    profile_ctx = care.format_profile_context(_profile)
+    review.apply_draft_review(
+        draft,
+        goal_description=f"Appeal the denial of {service}",
+        patient_context=profile_ctx or patient,
+        goal_type="appeal",
+        kind="appeal",
+        used_profile=not (patient_name or "").strip() and bool(profile_ctx),
+        profile_summary=profile_ctx,
+        source_note=f"{denial_reason} (service: {service})",
+    )
     _drafts[draft.id] = draft
-    _log("appeal", f"Appeal letter drafted for {draft.to}", draft.subject)
+    _log(
+        "appeal",
+        f"Appeal letter drafted for {draft.to}",
+        f"{draft.subject} · review risk: {draft.review_risk}",
+    )
     return draft
 
 
@@ -1269,8 +1359,20 @@ def nudge_draft(draft_id: str) -> DraftEmail:
         kind="nudge",
         source_draft_id=draft.id,
     )
+    review.apply_draft_review(
+        nudge,
+        goal_description=f"Follow up on: {draft.subject}",
+        patient_context="",
+        goal_type="auto",
+        kind="nudge",
+        source_note=draft.subject,
+    )
     _drafts[nudge.id] = nudge
-    _log("nudge", f"Follow-up nudge drafted for {draft.to}", draft.subject)
+    _log(
+        "nudge",
+        f"Follow-up nudge drafted for {draft.to}",
+        f"{draft.subject} · review risk: {nudge.review_risk}",
+    )
     return nudge
 
 
@@ -1279,6 +1381,15 @@ def weekly_summary() -> dict:
     return care.build_weekly_summary(
         list(_drafts.values()), list(_inbound.values()), list(_tasks.values()), _events
     )
+
+
+def audit_export() -> dict:
+    """Full structured audit record with the current chain verification."""
+    return {
+        "exported_at": _now(),
+        "chain": verify_activity(),
+        "events": [e.model_dump(mode="json") for e in _events],
+    }
 
 
 def state_counts() -> dict:

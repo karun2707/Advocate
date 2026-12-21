@@ -1,4 +1,4 @@
-"""Goal templates and request-type guidance shared by the API and prompts."""
+"""Goal templates, request-type guidance, and specialist playbooks."""
 
 GOAL_TEMPLATES = [
     {
@@ -48,9 +48,55 @@ GOAL_TYPE_HINTS = {
 }
 
 
+SPECIALIST_LABELS = {
+    "auto": "General care admin",
+    "prior_auth": "Insurance & prior authorization",
+    "refill": "Pharmacy & refills",
+    "appointment": "Scheduling & appointments",
+    "records": "Records & releases",
+    "appeal": "Insurance appeals",
+}
+
+SPECIALIST_NOTES = {
+    "auto": "Names one clear administrative request and asks for the next step.",
+    "prior_auth": "Names the medicine or service and asks what is missing for the prior authorization.",
+    "refill": "Asks the pharmacy what it needs before it can release the refill.",
+    "appointment": "Asks the office to confirm the visit and list what to bring.",
+    "records": "Names the records and asks where to send them.",
+    "appeal": "References the denial reason and asks the insurer to reconsider in writing.",
+}
+
+
 def templates() -> list[dict]:
     return [dict(t) for t in GOAL_TEMPLATES]
 
 
 def hint_for(goal_type: str | None) -> str:
     return GOAL_TYPE_HINTS.get((goal_type or "auto").strip().lower(), GOAL_TYPE_HINTS["auto"])
+
+
+def specialist_for(goal_type: str | None) -> str:
+    return SPECIALIST_LABELS.get((goal_type or "auto").strip().lower(), SPECIALIST_LABELS["auto"])
+
+
+def specialist_note_for(goal_type: str | None) -> str:
+    return SPECIALIST_NOTES.get((goal_type or "auto").strip().lower(), SPECIALIST_NOTES["auto"])
+
+
+def resolve_goal_type(goal_type: str | None, description: str = "") -> str:
+    """Pick a playbook when the request type is 'auto'. Never changes an explicit type."""
+    chosen = (goal_type or "auto").strip().lower()
+    if chosen != "auto" and chosen in GOAL_TYPE_HINTS:
+        return chosen
+    low = (description or "").lower()
+    if "appeal" in low:
+        return "appeal"
+    if any(k in low for k in ("prior auth", "prior-auth", "authorization", "pre-auth", "preauth")):
+        return "prior_auth"
+    if any(k in low for k in ("refill", "prescription", "pharmacy", "medication")):
+        return "refill"
+    if any(k in low for k in ("appointment", "schedule", "reschedule", "visit")):
+        return "appointment"
+    if any(k in low for k in ("records", "lab result", "chart", "release")):
+        return "records"
+    return "auto"

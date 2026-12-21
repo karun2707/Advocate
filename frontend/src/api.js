@@ -29,6 +29,7 @@ export const api = {
   getInbox: () => client.get('/api/inbox').then((r) => r.data),
   getActivity: () => client.get('/api/activity').then((r) => r.data),
   verifyActivity: () => client.get('/api/activity/verify').then((r) => r.data),
+  getAuditExport: () => client.get('/api/activity/export').then((r) => r.data),
   getSummary: () => client.get('/api/summary').then((r) => r.data),
   getConfig: () => client.get('/api/config').then((r) => r.data),
   getHealth: () => client.get('/health').then((r) => r.data),

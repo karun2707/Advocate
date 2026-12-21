@@ -45,6 +45,8 @@ export default function App() {
   const [lastRefreshedAt, setLastRefreshedAt] = useState(null)
   const [search, setSearch] = useState('')
   const [replyFilter, setReplyFilter] = useState('all')
+  const [initialLoaded, setInitialLoaded] = useState(false)
+  const [loadError, setLoadError] = useState(null)
 
   const notify = useCallback((message, kind = 'success') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
@@ -75,8 +77,11 @@ export default function App() {
       setContacts(c.contacts || [])
       setSummary(s)
       setLastRefreshedAt(Date.now())
+      setLoadError(null)
+      setInitialLoaded(true)
     } catch (e) {
       console.log('refresh failed (keeping last known state)', e)
+      setLoadError('Could not reach the Advocate backend. Check the connection and try again.')
     }
   }, [])
 
@@ -165,21 +170,35 @@ export default function App() {
     }
   }
 
+  function downloadText(filename, text, mime) {
+    const blob = new Blob([text], { type: mime })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  }
+
   async function handleExport() {
     try {
       const text = await api.getExport()
-      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = 'advocate-care-log.txt'
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
+      downloadText('advocate-care-log.txt', text, 'text/plain;charset=utf-8')
       notify('Care log downloaded')
     } catch (e) {
       notify('Could not download the care log', 'error')
+    }
+  }
+
+  async function handleAuditExport() {
+    try {
+      const data = await api.getAuditExport()
+      downloadText('advocate-audit-log.json', JSON.stringify(data, null, 2), 'application/json;charset=utf-8')
+      notify('Audit log downloaded')
+    } catch (e) {
+      notify('Could not download the audit log', 'error')
     }
   }
 
@@ -215,6 +234,8 @@ export default function App() {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main">Skip to main content</a>
+
       <header className="topbar">
         <div className="brand">
           <img className="brand-mark" src="/favicon-192.png" alt="Advocate logo" />
@@ -245,113 +266,152 @@ export default function App() {
         </div>
       </header>
 
-      {paused && (
-        <div className="demo-bar">
-          <span><strong>Paused.</strong> No emails will be sent. Use “Reset” in demo mode or restart the app to reactivate.</span>
-        </div>
-      )}
-      {pauseError && <p className="form-error">{pauseError}</p>}
-
-      <section className="hero">
-        <h2>Healthcare paperwork, handled.</h2>
-        <p>
-          Advocate drafts the emails, tracks the replies, and turns insurance jargon into
-          plain English. Nothing sends until you approve it.
-        </p>
-        <div className="hero-steps">
-          <span className="hero-step"><b>01</b> Draft</span>
-          <span className="hero-step"><b>02</b> You approve</span>
-          <span className="hero-step"><b>03</b> Replies in plain English</span>
-          <span className="hero-step"><b>04</b> Hostile mail blocked before the agent reads it</span>
-        </div>
-      </section>
-
-      {config.demo_tools && (
-        <div className="demo-bar">
+      {initialLoaded && loadError && (
+        <div className="connection-banner" role="alert">
           <span>
-            <strong>{config.demo_mode ? 'Demo mode' : 'Demo tools'}.</strong>{' '}
-            Load a complete caregiving scenario to try every section — pending drafts,
-            replies, urgent alert, to-do list, care profile, and blocked phishing mail.
+            <strong>Connection problem.</strong> {loadError} Showing the last known data.
           </span>
-          <div className="demo-actions">
-            <button className="btn btn-primary btn-sm" onClick={handleSeed} disabled={demoBusy}>
-              {demoBusy ? 'Working…' : 'Load demo scenario'}
-            </button>
-            <button className="btn btn-ghost btn-sm" onClick={handleReset} disabled={demoBusy}>
-              Reset
-            </button>
-          </div>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => refresh()}>
+            Retry now
+          </button>
         </div>
       )}
-      {demoError && <p className="form-error">{demoError}</p>}
 
-      <UrgentAlertBanner
-        urgentMessages={urgentMessages}
-        acknowledgedIds={acknowledgedIds}
-        onAcknowledge={acknowledge}
-      />
+      <main id="main" aria-busy={!initialLoaded}>
+        {!initialLoaded ? (
+          loadError ? (
+            <div className="loading-state loading-error" role="alert">
+              <h2>Could not load the dashboard</h2>
+              <p>Check that the backend is running, then try again.</p>
+              <button type="button" className="btn btn-primary" onClick={() => refresh()}>
+                Try again
+              </button>
+            </div>
+          ) : (
+            <div className="loading-state" role="status" aria-live="polite">
+              <span className="spinner" aria-hidden="true" />
+              <div>
+                <p className="loading-title">Loading your care dashboard…</p>
+                <p className="loading-sub">Fetching drafts, replies, and your care record.</p>
+              </div>
+            </div>
+          )
+        ) : (
+          <>
+            {paused && (
+              <div className="demo-bar">
+                <span><strong>Paused.</strong> No emails will be sent. Use “Reset” in demo mode or restart the app to reactivate.</span>
+              </div>
+            )}
+            {pauseError && <p className="form-error" role="alert">{pauseError}</p>}
 
-      <StatusRow
-        pendingCount={allPending.length}
-        sentCount={allSent.length}
-        repliesCount={allReplies.length}
-        blockedCount={allBlocked.length}
-      />
+            <section className="hero">
+              <h2>Healthcare paperwork, handled.</h2>
+              <p>
+                Advocate drafts the emails, tracks the replies, and turns insurance jargon into
+                plain English. Nothing sends until you approve it.
+              </p>
+              <div className="hero-steps">
+                <span className="hero-step"><b>01</b> Draft</span>
+                <span className="hero-step"><b>02</b> You approve</span>
+                <span className="hero-step"><b>03</b> Replies in plain English</span>
+                <span className="hero-step"><b>04</b> Hostile mail blocked before the agent reads it</span>
+              </div>
+            </section>
 
-      <WeeklySummary summary={summary} onPrint={() => window.print()} />
+            {config.demo_tools && (
+              <div className="demo-bar">
+                <span>
+                  <strong>{config.demo_mode ? 'Demo mode' : 'Demo tools'}.</strong>{' '}
+                  Load a complete caregiving scenario to try every section — pending drafts,
+                  replies, urgent alert, to-do list, care profile, and blocked phishing mail.
+                </span>
+                <div className="demo-actions">
+                  <button className="btn btn-primary btn-sm" onClick={handleSeed} disabled={demoBusy}>
+                    {demoBusy ? 'Working…' : 'Load demo scenario'}
+                  </button>
+                  <button className="btn btn-ghost btn-sm" onClick={handleReset} disabled={demoBusy}>
+                    Reset
+                  </button>
+                </div>
+              </div>
+            )}
+            {demoError && <p className="form-error" role="alert">{demoError}</p>}
 
-      <SearchFilterBar
-        search={search}
-        onSearch={setSearch}
-        filter={replyFilter}
-        onFilter={setReplyFilter}
-      />
+            <UrgentAlertBanner
+              urgentMessages={urgentMessages}
+              acknowledgedIds={acknowledgedIds}
+              onAcknowledge={acknowledge}
+            />
 
-      <GoalInput onSubmitted={refresh} paused={paused} templates={templates} notify={notify} />
+            <StatusRow
+              pendingCount={allPending.length}
+              sentCount={allSent.length}
+              repliesCount={allReplies.length}
+              blockedCount={allBlocked.length}
+            />
 
-      <DraftApproval pendingDrafts={pendingDrafts} onAction={refresh} paused={paused} notify={notify} />
+            <WeeklySummary summary={summary} onPrint={() => window.print()} />
 
-      <SentList
-        sentDrafts={sentDrafts}
-        messages={messages}
-        allDrafts={drafts}
-        onAction={refresh}
-        notify={notify}
-        paused={paused}
-      />
+            <SearchFilterBar
+              search={search}
+              onSearch={setSearch}
+              filter={replyFilter}
+              onFilter={setReplyFilter}
+            />
 
-      <TasksPanel tasks={tasks} onAction={refresh} notify={notify} paused={paused} />
+            <GoalInput onSubmitted={refresh} paused={paused} templates={templates} notify={notify} />
 
-      <InboxView messages={filteredInbox} />
+            <DraftApproval pendingDrafts={pendingDrafts} onAction={refresh} paused={paused} notify={notify} />
 
-      <BlockedLog blockedMessages={blockedMessages} />
+            <SentList
+              sentDrafts={sentDrafts}
+              messages={messages}
+              allDrafts={drafts}
+              onAction={refresh}
+              notify={notify}
+              paused={paused}
+            />
 
-      <AppealPanel onAction={refresh} notify={notify} paused={paused} />
+            <TasksPanel tasks={tasks} onAction={refresh} notify={notify} paused={paused} />
 
-      <CareProfilePanel
-        profile={profile}
-        contacts={contacts}
-        onAction={refresh}
-        notify={notify}
-        paused={paused}
-      />
+            <InboxView messages={filteredInbox} />
 
-      <ActivityTimeline events={filteredEvents} verification={verification} />
+            <BlockedLog blockedMessages={blockedMessages} />
 
-      <Glossary />
+            <AppealPanel onAction={refresh} notify={notify} paused={paused} />
 
-      <footer className="footer">
-        <div>
-          {lastRefreshedAt
-            ? `Last updated ${new Date(lastRefreshedAt).toLocaleTimeString()}`
-            : 'Loading…'}
-          {' · '}Auto-refreshes every 5 seconds
-        </div>
-        <div className="disclaimer">
-          Advocate handles administrative paperwork only. It does not give medical advice.
-          In an emergency, call 911.
-        </div>
-      </footer>
+            <CareProfilePanel
+              profile={profile}
+              contacts={contacts}
+              onAction={refresh}
+              notify={notify}
+              paused={paused}
+            />
+
+            <ActivityTimeline
+              events={filteredEvents}
+              verification={verification}
+              onExport={handleAuditExport}
+            />
+
+            <Glossary />
+
+            <footer className="footer">
+              <div>
+                {lastRefreshedAt
+                  ? `Last updated ${new Date(lastRefreshedAt).toLocaleTimeString()}`
+                  : 'Loading…'}
+                {' · '}Auto-refreshes every 5 seconds
+              </div>
+              <div className="disclaimer">
+                Advocate handles administrative paperwork only. It does not give medical advice.
+                In an emergency, call 911.
+              </div>
+            </footer>
+          </>
+        )}
+      </main>
 
       <ToastHost toasts={toasts} />
     </div>

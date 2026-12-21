@@ -10,6 +10,9 @@ export default function WeeklySummary({ summary, onPrint }) {
     ['Urgent', c.urgent],
     ['Blocked', c.blocked],
   ]
+  const highlights = summary.highlights || []
+  const timeBack = summary.time_back
+  const hasDidBlock = highlights.length > 0 || (timeBack && timeBack.minutes > 0)
   return (
     <section className="section sc-summary">
       <div className="summary-head">
@@ -29,6 +32,29 @@ export default function WeeklySummary({ summary, onPrint }) {
           </div>
         ))}
       </div>
+      {hasDidBlock && (
+        <div className="summary-did">
+          {highlights.length > 0 && (
+            <div>
+              <p className="summary-subtitle">What Advocate did (last 7 days)</p>
+              <ul className="did-list">
+                {highlights.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {timeBack && timeBack.minutes > 0 && (
+            <div className="time-back">
+              <span className="time-back-value">{timeBack.label}</span>
+              <span className="time-back-label">estimated admin time back</span>
+              <p className="time-back-note">
+                {timeBack.note} {timeBack.basis}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
       {summary.next_actions?.length > 0 && (
         <div className="summary-actions">
           <p className="summary-subtitle">Next actions</p>

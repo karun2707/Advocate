@@ -28,7 +28,7 @@ from pydantic import BaseModel
 
 from . import agent, agentboxd_client
 
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 _STARTED_AT: float | None = None
 
 app = FastAPI(title="Advocate", version=APP_VERSION)
@@ -110,6 +110,7 @@ def config():
         "features": [
             "templates", "appeals", "denial_decoder", "tasks", "profile",
             "contacts", "nudges", "audit_chain", "summary", "persistence",
+            "review_trace", "risk_badges", "activity_export", "digest_activity",
         ],
     }
 
@@ -343,6 +344,16 @@ def list_inbox():
 @app.get("/api/activity")
 def list_activity():
     return {"events": [e.model_dump() for e in agent.get_activity()]}
+
+
+@app.get("/api/activity/export")
+def export_audit_log():
+    """Download the structured audit record with the current chain verification."""
+    return PlainTextResponse(
+        json.dumps(agent.audit_export(), indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="advocate-audit-log.json"'},
+    )
 
 
 @app.get("/api/export")

@@ -1,6 +1,13 @@
 import React, { useState } from 'react'
 import { api } from '../api.js'
 
+const RISK_LABEL = {
+  low: 'Review risk: low',
+  medium: 'Review risk: medium',
+  high: 'Review risk: high',
+}
+const CHECK_ICON = { pass: '✓', warn: '!', fail: '✕' }
+
 // Pending drafts with per-card loading, inline errors, and caregiver editing.
 // A failed approve keeps the card in place — the caregiver must never be
 // uncertain whether an email was sent.
@@ -11,6 +18,10 @@ function DraftCard({ draft, onAction, paused, notify }) {
   const [editSubject, setEditSubject] = useState(draft.subject)
   const [editSummary, setEditSummary] = useState(draft.summary)
   const [editBody, setEditBody] = useState(draft.body)
+
+  const risk = draft.review_risk || 'low'
+  const checks = draft.review_checks || []
+  const reasoning = draft.reasoning || []
 
   const suggested =
     draft.kind === 'follow_up' ||
@@ -23,7 +34,7 @@ function DraftCard({ draft, onAction, paused, notify }) {
         ? 'Suggested follow-up nudge — review before sending'
         : suggested
           ? 'Suggested by Advocate based on a reply'
-          : null
+          : 'Draft email'
 
   async function approve() {
     if (actionInFlight) return
@@ -79,7 +90,7 @@ function DraftCard({ draft, onAction, paused, notify }) {
         body: editBody,
       })
       setEditing(false)
-      notify?.('Draft changes saved')
+      notify?.('Draft changes saved — checks refreshed')
       await onAction()
     } catch (e) {
       setCardError(e.response?.data?.detail || 'Could not save your edits. Try again.')
@@ -98,9 +109,15 @@ function DraftCard({ draft, onAction, paused, notify }) {
 
   return (
     <div className={`item-card ${suggested ? 'suggested' : ''}`}>
-      {kindLabel && (
+      <div className="card-head">
         <p className="card-eyebrow">{kindLabel}</p>
-      )}
+        <span
+          className={`badge risk-badge risk-${risk}`}
+          title="Automated content checks run on this draft. They are a helper, not a guarantee."
+        >
+          {RISK_LABEL[risk] || `Review risk: ${risk}`}
+        </span>
+      </div>
       <p className="meta-line"><strong>To:</strong> {draft.to}</p>
       <p className="meta-line"><strong>Subject:</strong> {draft.subject}</p>
 
@@ -148,6 +165,49 @@ function DraftCard({ draft, onAction, paused, notify }) {
         </>
       )}
 
+      {(reasoning.length > 0 || checks.length > 0) && (
+        <details className={`details-toggle why-draft why-${risk}`}>
+          <summary>
+            Why this draft looks like this
+            {risk !== 'low' ? ' — read the checks' : ''}
+          </summary>
+          <div className="why-body">
+            {draft.specialist && (
+              <p className="meta-line">
+                <strong>Specialist playbook:</strong> {draft.specialist}
+              </p>
+            )}
+            {reasoning.length > 0 && (
+              <>
+                <p className="summary-subtitle">How it was shaped</p>
+                <ul className="reasoning-list">
+                  {reasoning.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {checks.length > 0 && (
+              <>
+                <p className="summary-subtitle">Automated checks</p>
+                <ul className="check-list">
+                  {checks.map((c) => (
+                    <li key={c.id} className={`check-item check-${c.status}`}>
+                      <span className="check-icon" aria-hidden="true">{CHECK_ICON[c.status] || '•'}</span>
+                      <span><strong>{c.label}:</strong> {c.detail}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="excerpt-note">
+                  Automated checks are a helper, not a guarantee. You are the final reviewer.
+                  Edits refresh the checks.
+                </p>
+              </>
+            )}
+          </div>
+        </details>
+      )}
+
       <div className="card-actions">
         {editing ? (
           <>
@@ -176,7 +236,7 @@ function DraftCard({ draft, onAction, paused, notify }) {
           </>
         )}
       </div>
-      {cardError && <p className="form-error">{cardError}</p>}
+      {cardError && <p className="form-error" role="alert">{cardError}</p>}
     </div>
   )
 }

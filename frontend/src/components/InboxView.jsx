@@ -1,5 +1,11 @@
 import React from 'react'
 
+const RISK_LABEL = {
+  low: 'Review risk: low',
+  medium: 'Review risk: medium',
+  high: 'Review risk: high',
+}
+
 // Translated replies + needs_human + urgent. Newest-first; badges by state.
 function ReplyCard({ m }) {
   const isUrgent = m.status === 'urgent'
@@ -14,6 +20,9 @@ function ReplyCard({ m }) {
         ? { text: 'Action needed', cls: 'badge-amber' }
         : { text: 'Processed', cls: 'badge-green' }
 
+  const risk = m.review_risk || (isUrgent ? 'high' : needsReview || actionNeeded ? 'medium' : 'low')
+  const labels = m.labels || []
+
   const cardClass = isUrgent
     ? 'item-card urgent'
     : needsReview
@@ -26,9 +35,24 @@ function ReplyCard({ m }) {
     <div className={cardClass}>
       <div className="card-head">
         <p className="meta-line"><strong>From:</strong> {m.from_address}</p>
-        <span className={`badge ${badge.cls}`}>{badge.text}</span>
+        <div className="badge-group">
+          <span className={`badge ${badge.cls}`}>{badge.text}</span>
+          <span
+            className={`badge risk-badge risk-${risk}`}
+            title="How much attention this reply needs. High-risk replies include urgent or blocked mail."
+          >
+            {RISK_LABEL[risk] || `Review risk: ${risk}`}
+          </span>
+        </div>
       </div>
       <p className="meta-line"><strong>Subject:</strong> {m.subject}</p>
+      {labels.length > 0 && (
+        <div className="label-chips" aria-label="Agentboxd security labels">
+          {labels.map((label) => (
+            <span key={label} className="label-chip">{label}</span>
+          ))}
+        </div>
+      )}
       {m.plain_summary ? (
         <p className="reply-summary">{m.plain_summary}</p>
       ) : (

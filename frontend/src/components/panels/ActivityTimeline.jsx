@@ -16,23 +16,35 @@ function formatTime(iso) {
 
 // Hash-chained audit trail: every draft, edit, approval, reply, alert, task,
 // and block. Each event carries the previous event's hash, so edits are visible.
-export default function ActivityTimeline({ events, verification }) {
+export default function ActivityTimeline({ events, verification, onExport }) {
   const sorted = [...(events || [])].sort((a, b) =>
     (b.created_at || '').localeCompare(a.created_at || '')
   )
   return (
     <section className="section">
-      <h2>
-        Activity timeline <span className="count">{sorted.length}</span>
-        {verification && (
-          <span
-            className={`badge ${verification.valid ? 'badge-green' : 'badge-red'}`}
-            title="Each event is sealed with a SHA-256 hash of the previous event"
+      <div className="timeline-head">
+        <h2>
+          Activity timeline <span className="count">{sorted.length}</span>
+          {verification && (
+            <span
+              className={`badge ${verification.valid ? 'badge-green' : 'badge-red'}`}
+              title="Each event is sealed with a SHA-256 hash of the previous event"
+            >
+              {verification.valid ? 'Chain verified' : 'Chain broken'}
+            </span>
+          )}
+        </h2>
+        {onExport && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm no-print"
+            onClick={onExport}
+            title="Download the structured audit record (JSON) with the current chain check"
           >
-            {verification.valid ? 'Chain verified' : 'Chain broken'}
-          </span>
+            Download audit log
+          </button>
         )}
-      </h2>
+      </div>
       <p className="section-note">
         An auditable record of everything Advocate did — sealed in a hash chain so edits are visible.
       </p>

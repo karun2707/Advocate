@@ -32,6 +32,9 @@ await send('Page.enable')
 await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 2, mobile: false })
 await send('Page.navigate', { url })
 await new Promise((r) => setTimeout(r, 3000))
+// Open the first draft's reasoning trace so the PDF shows it.
+await evaluate(`(() => { const d = document.querySelector('.sc-drafts .item-card details.why-draft'); if (d) d.open = true; })()`)
+await new Promise((r) => setTimeout(r, 250))
 
 const sections = await evaluate(`(() => {
   const map = [
