@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 900" role="img" aria-label="Jargon in, plain English out">
+  <title>Before / after — dense denial letter to plain English</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0E2233"/>
+    </marker>
+  </defs>
+  <rect width="1680" height="900" fill="#F6F4EE"/>
+  <text x="840" y="84" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="50" font-weight="700" fill="#0E2233">Jargon in. Plain English out.</text>
+
+  <!-- before: dense letter -->
+  <g transform="rotate(-1.2 420 470)">
+    <rect x="110" y="170" width="620" height="600" rx="10" fill="#FFFFFF" stroke="#CFC9B8" stroke-width="3"/>
+    <text x="420" y="232" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="27" font-weight="700" fill="#33424F">PRIOR AUTHORIZATION DETERMINATION</text>
+    <text x="150" y="282" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" fill="#7A8794">Re: metformin HCl ER 750 mg — step therapy req.</text>
+    <text x="150" y="326" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" fill="#7A8794">Pursuant to the utilization review provisions of your</text>
+    <text x="150" y="360" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" fill="#7A8794">Medicare Advantage evidence of coverage, the referenced</text>
+    <text x="150" y="394" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" fill="#7A8794">pharmaceutical agent is not deemed medically necessary</text>
+    <text x="150" y="428" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" fill="#7A8794">at this time pending documented failure of preferred</text>
+    <text x="150" y="462" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" fill="#7A8794">alternatives per formulary tier-exception criteria…</text>
+    <text x="150" y="524" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" fill="#7A8794">Appeal rights, expedited review timelines, and external</text>
+    <text x="150" y="558" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="22" fill="#7A8794">review procedures are outlined in enclosure (A-17)…</text>
+    <g transform="rotate(-9 560 690)">
+      <rect x="420" y="648" width="280" height="84" rx="10" fill="none" stroke="#C0392B" stroke-width="7"/>
+      <text x="560" y="704" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="44" font-weight="700" fill="#C0392B">DENIED</text>
+    </g>
+  </g>
+
+  <line x1="770" y1="470" x2="890" y2="470" stroke="#0E2233" stroke-width="9" marker-end="url(#arr)"/>
+  <text x="830" y="436" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="700" fill="#0E2233">Advocate</text>
+
+  <!-- after: plain english card -->
+  <rect x="940" y="170" width="620" height="600" rx="18" fill="#0E2233"/>
+  <text x="990" y="248" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="700" letter-spacing="3" fill="#2BB3A3">IN PLAIN ENGLISH</text>
+  <text x="990" y="318" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="38" font-weight="700" fill="#FFFFFF">The insurer denied Dad's</text>
+  <text x="990" y="366" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="38" font-weight="700" fill="#FFFFFF">refill — but 82% of denials</text>
+  <text x="990" y="414" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="38" font-weight="700" fill="#FFFFFF">are overturned on appeal.</text>
+  <text x="990" y="484" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="28" fill="#C7D3DD">Advocate drafted a note to</text>
+  <text x="990" y="524" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="28" fill="#C7D3DD">Dr. Chen's office asking for</text>
+  <text x="990" y="564" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="28" fill="#C7D3DD">the missing form.</text>
+  <rect x="990" y="620" width="520" height="96" rx="14" fill="#2BB3A3"/>
+  <text x="1250" y="680" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="30" font-weight="700" fill="#0E2233">Nothing sent until you approve ✓</text>
+</svg>

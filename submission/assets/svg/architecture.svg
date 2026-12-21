@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 940" role="img" aria-label="Advocate architecture">
+  <title>Advocate — architecture</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0E7C7B"/>
+    </marker>
+    <marker id="arrR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#C0392B"/>
+    </marker>
+  </defs>
+  <rect width="1680" height="940" fill="#F6F4EE"/>
+  <text x="60" y="86" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="54" font-weight="700" fill="#0E2233">How Advocate works</text>
+  <text x="60" y="132" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="28" fill="#0E7C7B">An agent with its own inbox — nothing sends without your approval</text>
+
+  <!-- main flow -->
+  <!-- Node 1 caregiver -->
+  <rect x="60" y="220" width="280" height="190" rx="20" fill="#FFFFFF" stroke="#D8D2C4" stroke-width="3"/>
+  <text x="200" y="292" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="34" font-weight="700" fill="#0E2233">Caregiver</text>
+  <text x="200" y="338" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#5A6B78">Goal in plain English</text>
+  <text x="200" y="372" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#5A6B78">“Dad's metformin refill</text>
+  <text x="200" y="402" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#5A6B78">needs a prior auth…”</text>
+
+  <!-- Node 2 agent -->
+  <rect x="400" y="220" width="290" height="190" rx="20" fill="#0E2233"/>
+  <text x="545" y="292" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="34" font-weight="700" fill="#FFFFFF">Advocate agent</text>
+  <text x="545" y="338" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#9FD8D2">Claude · Gemini fallback</text>
+  <text x="545" y="376" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#FFFFFF">Drafts only — never sends</text>
+
+  <!-- Node 3 approval gate -->
+  <rect x="750" y="220" width="290" height="190" rx="20" fill="#FFFFFF" stroke="#2BB3A3" stroke-width="5"/>
+  <text x="895" y="292" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="34" font-weight="700" fill="#0E2233">Approval gate</text>
+  <text x="895" y="338" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#5A6B78">One-sentence summary</text>
+  <text x="895" y="376" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#0E7C7B" font-weight="700">✓ Approve · ✕ Discard</text>
+
+  <!-- Node 4 Agentboxd inbox -->
+  <rect x="1100" y="220" width="300" height="190" rx="20" fill="#0E7C7B"/>
+  <text x="1250" y="292" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="34" font-weight="700" fill="#FFFFFF">Agentboxd inbox</text>
+  <text x="1250" y="334" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="21" fill="#D9F2EF">advocate-dad@agents.</text>
+  <text x="1250" y="362" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="21" fill="#D9F2EF">agentboxd.com</text>
+  <text x="1250" y="394" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="21" fill="#FFFFFF">SPF · DKIM · DMARC</text>
+
+  <!-- Node 5 dashboard -->
+  <rect x="1430" y="220" width="200" height="190" rx="20" fill="#FFFFFF" stroke="#D8D2C4" stroke-width="3"/>
+  <text x="1530" y="292" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="32" font-weight="700" fill="#0E2233">Dashboard</text>
+  <text x="1530" y="336" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="23" fill="#5A6B78">React · FastAPI</text>
+  <text x="1530" y="368" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="23" fill="#5A6B78">on Deployxa</text>
+
+  <!-- arrows main -->
+  <line x1="344" y1="315" x2="392" y2="315" stroke="#0E7C7B" stroke-width="6" marker-end="url(#arr)"/>
+  <line x1="694" y1="315" x2="742" y2="315" stroke="#0E7C7B" stroke-width="6" marker-end="url(#arr)"/>
+  <line x1="1044" y1="315" x2="1092" y2="315" stroke="#0E7C7B" stroke-width="6" marker-end="url(#arr)"/>
+  <line x1="1404" y1="315" x2="1422" y2="315" stroke="#0E7C7B" stroke-width="6" marker-end="url(#arr)"/>
+  <text x="368" y="262" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="19" font-weight="700" fill="#0E7C7B">goal</text>
+  <text x="718" y="262" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="19" font-weight="700" fill="#0E7C7B">draft</text>
+  <text x="1068" y="262" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="19" font-weight="700" fill="#0E7C7B">sent</text>
+
+  <!-- reply return arrow -->
+  <path d="M1250 414 V512 H545 V420" fill="none" stroke="#0E7C7B" stroke-width="5" stroke-dasharray="12 10" marker-end="url(#arr)"/>
+  <text x="900" y="500" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="25" fill="#0E7C7B">Reply translated to plain English — never a diagnosis</text>
+
+  <!-- security lane -->
+  <rect x="60" y="590" width="1560" height="290" rx="24" fill="#FDF0EF" stroke="#E8B4B0" stroke-width="3"/>
+  <text x="100" y="652" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="36" font-weight="700" fill="#8E2B23">Security layer — before the agent ever reads mail</text>
+
+  <rect x="100" y="690" width="430" height="140" rx="16" fill="#FFFFFF" stroke="#E8B4B0" stroke-width="3"/>
+  <text x="130" y="738" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="27" font-weight="700" fill="#0E2233">AI scoring on every reply</text>
+  <text x="130" y="778" font-family="Consolas, monospace" font-size="24" fill="#8E2B23">ai:phishing · ai:injection-risk</text>
+  <text x="130" y="810" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#5A6B78">ai:needs-human · ai:auto-reply</text>
+
+  <rect x="600" y="690" width="470" height="140" rx="16" fill="#FFFFFF" stroke="#E8B4B0" stroke-width="3"/>
+  <text x="835" y="738" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="27" font-weight="700" fill="#0E2233">Flagged mail is withheld</text>
+  <text x="835" y="782" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#5A6B78">Agent keys see sender + date only.</text>
+  <text x="835" y="812" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#5A6B78">The body never reaches the agent.</text>
+
+  <rect x="1140" y="690" width="440" height="140" rx="16" fill="#8E2B23"/>
+  <text x="1360" y="742" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="28" font-weight="700" fill="#FFFFFF">Blocked log</text>
+  <text x="1360" y="784" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#FBD9D5">“Content withheld —</text>
+  <text x="1360" y="814" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" fill="#FBD9D5">agent never saw this.”</text>
+
+  <line x1="534" y1="760" x2="592" y2="760" stroke="#C0392B" stroke-width="6" marker-end="url(#arrR)"/>
+  <line x1="1074" y1="760" x2="1132" y2="760" stroke="#C0392B" stroke-width="6" marker-end="url(#arrR)"/>
+  <path d="M1250 414 V540 H315 V682" fill="none" stroke="#C0392B" stroke-width="5" stroke-dasharray="12 10" marker-end="url(#arrR)"/>
+</svg>
