@@ -47,8 +47,10 @@ live URL.)
 1. `assets/brand/png/devpost-banner-1920x1080.png` — hero
 2. `submission/assets/png/before-after.png` — jargon in, plain English out
 3. `submission/assets/png/architecture.png` — system + security architecture
-4. `submission/assets/png/dashboard-real-1920.png` — real dashboard capture
-5. `submission/assets/png/stat-1.png` … `stat-4.png` — sourced stat cards
+4. `submission/assets/png/dashboard-real-1920.png` — real dashboard capture (production build)
+5. `submission/assets/png/dashboard-staged-reply.png` — plain-English reply moment (film still)
+6. `submission/assets/png/dashboard-staged-blocked.png` — security beat (film still)
+7. `submission/assets/png/stat-1.png` … `stat-4.png` — sourced stat cards
 
 ---
 
