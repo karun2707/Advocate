@@ -60,11 +60,11 @@
 
   /* stat cards */
   .stats { grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-  .stat { background: #fff; border: 1px solid #E2E4E8; border-left: 4px solid #0E7C7B; border-radius: 9px; padding: 11px 12px; min-height: 118px; box-shadow: 0 2px 8px rgba(14,34,51,0.04); }
-  .stat .big { font-size: 27px; font-weight: 700; line-height: 1; color: #0E7C7B; margin-bottom: 6px; letter-spacing: -0.02em; }
+  .stat { background: #fff; border: 1px solid #E2E4E8; border-left: 4px solid #0E7C7B; border-radius: 9px; padding: 13px 14px; min-height: 132px; box-shadow: 0 2px 8px rgba(14,34,51,0.04); }
+  .stat .big { font-size: 31px; font-weight: 700; line-height: 1; color: #0E7C7B; margin-bottom: 7px; letter-spacing: -0.02em; }
   .stat .big.amber { color: #B45309; }
   .stat .big.red { color: #B91C1C; }
-  .stat p { font-size: 9.5px; line-height: 1.4; color: #3C4E5E; margin: 0; }
+  .stat p { font-size: 10px; line-height: 1.42; color: #3C4E5E; margin: 0; }
   .callout { background: #0E2233; color: #DCE8F1; border-radius: 10px; padding: 13px 16px; font-size: 11px; line-height: 1.55; margin-bottom: 13px; }
   .callout b { color: #2BB3A3; }
 
@@ -218,6 +218,17 @@
     </div>
   </div>
 
+  <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px;">
+    <div class="card card-white">
+      <h3>Without Advocate</h3>
+      <p>Hunt for the right fax number and email address. Write in jargon. Wait on hold. Decode a denial letter alone. Miss the appeal window.</p>
+    </div>
+    <div class="card" style="background: #0E2233; border-color: #0E2233;">
+      <h3 style="color: #2BB3A3;">With Advocate</h3>
+      <p style="color: #DCE8F1;">One plain-English goal. Drafts ready to edit. A next step on every reply. Urgent text shown verbatim. An appeal drafted in minutes.</p>
+    </div>
+  </div>
+
   <p class="small" style="margin-top: 13px;">
     Sources: KFF Health Tracking Poll (Jan 13–20, 2026; published Feb 2, 2026; n = 1,426). AMA (Feb 2025). UAB Patient Care Connect,
     JAMA Oncology (CMS-funded). Appeal gap: 82% of prior authorization denials are overturned on appeal, yet fewer than 11% of
@@ -272,6 +283,12 @@
     </div>
   </div>
 
+  <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px;">
+    <div class="card"><h3>Draft, never send</h3><p>Only a human click sends. Double-approve is blocked, failed sends stay pending, and Pause returns HTTP 423 on approve attempts.</p></div>
+    <div class="card"><h3>Translate, never diagnose</h3><p>Admin scope only. The system prompt forbids medical advice. Every reply gets plain English and a next step — never a diagnosis.</p></div>
+    <div class="card"><h3>Block before reading</h3><p>The gate acts on Agentboxd AI labels and local checks. Hostile bodies are never extracted, stored, or rendered in the dashboard.</p></div>
+  </div>
+
   <div class="footer"><span><b>Advocate</b> · GenHacks 2026</span><span>Page 3 of 8</span></div>
 </section>
 
@@ -304,6 +321,21 @@
     <div>
       <div class="shot"><img src="../assets/pdf/appeals.png" alt="Appeals and denial decoder panel" /></div>
       <div class="caption">Appeals &amp; denial decoder: draft a letter or paste one to decode it.</div>
+    </div>
+  </div>
+
+  <div class="two-col" style="gap: 12px; margin-top: 12px;">
+    <div>
+      <div class="crop-tall" style="height: 256px;"><img src="../assets/pdf/profile.png" alt="Care profile and care team" /></div>
+      <div class="caption">Care profile &amp; care team: saved once, reused as draft context.</div>
+    </div>
+    <div>
+      <div class="shot"><img src="../assets/pdf/tasks.png" alt="To-do list panel" /></div>
+      <div class="caption">To-do list: built automatically from reply next steps.</div>
+      <div class="card card-white" style="margin-top: 8px; padding: 9px 11px;">
+        <h3 style="font-size: 10px;">Why the appeal tools matter</h3>
+        <p style="font-size: 9px;">82% of prior authorization denials are overturned on appeal, yet fewer than 11% of patients appeal. The decoder and appeal generator lower that effort to one paste and one click.</p>
+      </div>
     </div>
   </div>
 
@@ -356,6 +388,11 @@
     <div>
       <div class="shot"><img src="../assets/pdf/blocked.png" alt="Blocked log with content withheld" /></div>
       <div class="caption">Blocked log: "Content withheld — agent never saw this."</div>
+      <div class="card" style="margin-top: 9px; padding: 10px 12px;">
+        <h3 style="font-size: 10.5px;">Webhook verification: one gate, both paths</h3>
+        <p style="font-family: Consolas, monospace; font-size: 8.4px; background: #0E2233; color: #A9F0E6; border-radius: 6px; padding: 7px 9px; margin: 0 0 5px;">expected = HMAC_SHA256(secret, timestamp + "." + raw_body)<br />abs(now - timestamp) ≤ 300s, else 401</p>
+        <p style="font-size: 8.8px; margin: 0;">A valid signature alone is not enough: the message still passes through the same four-step gate. Envelope events that carry only a message id are fetched first, and duplicates are ignored across polling and webhooks.</p>
+      </div>
     </div>
   </div>
 
@@ -462,6 +499,11 @@
         <li>Profile and contacts validation; nudges and duplicate guard</li>
         <li>Audit chain tamper detection; weekly summary; persistence round-trip</li>
       </ul>
+      <div class="card card-white" style="margin-top: 10px; padding: 10px 12px;">
+        <h3 style="font-size: 10.5px;">Run it yourself (demo mode, no keys)</h3>
+        <p style="font-family: Consolas, monospace; font-size: 8.4px; background: #0E2233; color: #A9F0E6; border-radius: 6px; padding: 8px 10px; margin: 0 0 5px; line-height: 1.55;">pip install -r requirements.txt<br />python -m uvicorn backend.main:app --port 8000<br />POST /api/demo/seed  ·  python -m pytest -q</p>
+        <p style="font-size: 8.8px; margin: 0;">Open http://127.0.0.1:8000 for the built dashboard. Deployxa runs the same service from the included Dockerfile.</p>
+      </div>
     </div>
     <div>
       <div class="crop-tall"><img src="../assets/pdf/timeline.png" alt="Activity timeline with chain verified badge" /></div>

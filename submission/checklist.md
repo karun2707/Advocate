@@ -5,12 +5,13 @@ Submit by **Dec 26 noon EST** (5-hour buffer). Copy blocks: `devpost-copy.md`.
 ## Fields
 
 - [ ] Project name: **Advocate**
-- [ ] Tagline pasted from devpost-copy.md
+- [ ] Elevator pitch pasted from devpost-copy.md (174 characters, under the 200 limit)
 - [ ] **Track: Healthcare & Environmental** (choose exactly one on Devpost)
 - [ ] Demo video URL pasted — YouTube (unlisted OK) or Vimeo, **embedding ON**
 - [ ] Try-it link: live Deployxa URL resolves (open in incognito, full flow works)
 - [ ] Code link: **public** GitHub repo (test in incognito — logged-out view works)
 - [ ] Built With tags match devpost-copy.md (MedGemma only if live)
+- [ ] Upload file: `submission/Advocate-GenHacks-Submission-Pack.zip` (both PDFs, about 1.8 MB; under the 35 MB limit). Use `Advocate-GenHacks-2026.pdf` directly if one file is allowed.
 - [ ] Gallery images uploaded in order: banner, before-after, architecture, dashboard-real-1920, dashboard-real-phone, demo-translate.gif, demo-blocked.gif, staged reply/blocked, stat cards
 - [ ] New features shown in the preview: editable drafts, next-step boxes, activity timeline, care-log download, one-click demo scenario, plain-English glossary
 - [ ] Project thumbnail set (use `assets/brand/png/og-dark-1200x630.png` if Devpost asks)

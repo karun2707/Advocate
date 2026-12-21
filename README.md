@@ -11,7 +11,7 @@
 
 ![Advocate dashboard](docs/assets/screenshots/dashboard-desktop.png)
 
-> **Demo film (60 seconds):** [`advocate-genhacks-60s.mp4`](advocate-genhacks-60s.mp4) · **Full dashboard capture:** [`docs/assets/screenshots/dashboard-full.png`](docs/assets/screenshots/dashboard-full.png) · **Devpost copy:** [`submission/devpost-copy.md`](submission/devpost-copy.md)
+> **Demo film (60 seconds):** [`advocate-genhacks-60s.mp4`](advocate-genhacks-60s.mp4) · **Submission dossier (PDF):** [`submission/Advocate-GenHacks-2026.pdf`](submission/Advocate-GenHacks-2026.pdf) · **One-pager (PDF):** [`submission/Advocate-One-Pager.pdf`](submission/Advocate-One-Pager.pdf) · **Full dashboard capture:** [`docs/assets/screenshots/dashboard-full.png`](docs/assets/screenshots/dashboard-full.png) · **Devpost copy:** [`submission/devpost-copy.md`](submission/devpost-copy.md)
 
 ---
 
@@ -302,8 +302,11 @@ frontend/
   src/api.js           All HTTP calls
 tests/                 test_advocate.py (core flows) + test_features.py (extended features) — pytest + TestClient
 scripts/screenshot.mjs CDP screenshot helper used for the real dashboard captures
+scripts/make_pdf.mjs   Rebuild the dossier and one-pager PDFs from submission/pdf/*.html via headless Chrome
+scripts/capture_pdf_assets.mjs  Capture the dashboard sections used in the PDFs
+scripts/finalize_pdfs.py  Set PDF metadata, validate page counts, and build the upload zip pack
 docs/                  Master plan, verified impact stats, system prompt, API notes, competitor research, screenshots, GIFs
-submission/            Devpost copy, checklist, gallery images
+submission/            Devpost copy, checklist, gallery images, dossier + one-pager PDFs, HTML sources in submission/pdf/, upload pack zip
 assets/brand/          Logo, palette, and brand exports
 advocate-genhacks-60s.mp4  The 60-second demo film (render sources live in local video/, which is git-ignored)
 ```
@@ -328,7 +331,10 @@ Not checked in this environment because keys or services were unavailable: a rea
 - [`docs/competitor-research.md`](docs/competitor-research.md) — patterns from similar projects and gaps we closed
 - [`docs/demo-beat-sheet.md`](docs/demo-beat-sheet.md) — 60-second demo structure
 - [`docs/system-prompt.md`](docs/system-prompt.md) — agent safety rules
-- [`submission/devpost-copy.md`](submission/devpost-copy.md) — paste-ready Devpost text
+- [`submission/devpost-copy.md`](submission/devpost-copy.md) — paste-ready Devpost text (project name, elevator pitch, all seven story sections, 19 tags, gallery order)
+- [`submission/Advocate-GenHacks-2026.pdf`](submission/Advocate-GenHacks-2026.pdf) — 8-page submission dossier (problem, solution, feature tour, security, architecture, verification, roadmap)
+- [`submission/Advocate-One-Pager.pdf`](submission/Advocate-One-Pager.pdf) — single-page judge summary
+- [`submission/Advocate-GenHacks-Submission-Pack.zip`](submission/Advocate-GenHacks-Submission-Pack.zip) — upload pack with both PDFs (under 35 MB)
 - [`submission/checklist.md`](submission/checklist.md) — pre-submit checklist
 - [`docs/README.md`](docs/README.md) — documentation index
 

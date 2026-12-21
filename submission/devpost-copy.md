@@ -41,8 +41,9 @@ Python, FastAPI, React, Vite, JavaScript, HTML, CSS, Pydantic, Axios, Agentboxd,
 
 ## Upload a file (35 MB max)
 
-Upload `submission/Advocate-GenHacks-2026.pdf` (main dossier). Optional zip with
-`submission/Advocate-One-Pager.pdf` and both PDFs if the form allows one file only.
+Upload `submission/Advocate-GenHacks-Submission-Pack.zip` (about 1.8 MB, under the 35 MB limit). It holds both PDFs:
+`Advocate-GenHacks-2026.pdf` (8-page dossier) and `Advocate-One-Pager.pdf` (single-page judge summary).
+If you can upload only one file, use `Advocate-GenHacks-2026.pdf` directly.
 
 ---
 
