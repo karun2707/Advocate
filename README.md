@@ -2,7 +2,7 @@
 
 **An AI agent with its own real email inbox that handles healthcare paperwork for caregivers. Every email is approved by you. Hostile mail is blocked before the agent reads it.**
 
-[![Tests](https://img.shields.io/badge/tests-9%20passed-brightgreen)](tests/test_advocate.py)
+[![Tests](https://img.shields.io/badge/tests-20%20passed-brightgreen)](tests/)
 [![Backend](https://img.shields.io/badge/backend-FastAPI-0E7C7B?logo=fastapi&logoColor=white)](backend/)
 [![Frontend](https://img.shields.io/badge/frontend-React%20%2B%20Vite-2BB3A3?logo=react&logoColor=white)](frontend/)
 [![Inbox](https://img.shields.io/badge/inbox-Agentboxd-0E2233)](https://agentboxd.com)
@@ -59,6 +59,42 @@ Advocate takes it from there:
 | **Kill switch** | `Pause Advocate` halts sends immediately (HTTP 423 while paused). |
 | **One-click demo scenario** | Demo mode seeds two sent emails, two pending drafts, four replies (processed, action needed, needs review, urgent), two blocked attacks, and a 13-event timeline. |
 | **Responsive + accessible** | Mobile layout at 390px, high-contrast brand palette, semantic buttons, and plain labels. |
+| **Goal templates + types** | Five one-click templates (prior auth, refill, appointment, records, appeal) and a request-type selector that guides the draft prompt. |
+| **Appeal letter generator** | Enter the service, insurer, and denial reason; Advocate drafts a formal appeal letter into the approval queue. |
+| **Denial letter decoder** | Paste a denial letter; get a plain-English summary, insurance terms explained, next steps, and an "appeal likely" flag. |
+| **Automatic to-do list** | Action-needed replies create a task from `next_step` automatically. Check tasks off, reopen them, add new ones, or remove them. |
+| **Care profile** | Save patient name, plan, doctor, pharmacy, medications, and notes once. Blank goal context uses the saved profile. |
+| **Care team contacts** | Save pharmacies, insurers, doctors, and billing offices with role labels; remove them when no longer needed. |
+| **Stale-email nudges** | Sent mail shows "Reply received" or "No reply yet". One click drafts a polite follow-up nudge for your approval. |
+| **Tamper-evident audit chain** | Every timeline event is sealed with a SHA-256 hash of the previous event. `GET /api/activity/verify` checks the chain; the UI shows "Chain verified". |
+| **Weekly summary + print** | "This week at a glance" shows pending items, open tasks, urgent alerts, blocked mail, and next actions. "Print summary" prints a clean care sheet. |
+| **Durable state** | An optional JSON snapshot (`STATE_FILE`, default `data/state.json`) keeps drafts, replies, tasks, profile, contacts, and audit events across restarts. |
+| **Search + reply filters** | One search box filters drafts, replies, blocked mail, and timeline events. Chips filter replies: All, Needs action, Urgent, Needs review, Processed. |
+| **Toasts + live tab title** | Action confirmations appear as toasts. The browser tab shows urgent and pending counts. |
+| **Richer health check** | `/health` returns version, uptime, demo mode, and live state counts. |
+| **Extended demo scenario** | Demo mode now loads a care profile, four care-team contacts, three tasks (one done), and 15 timeline events in addition to the core case. |
+| **Automated tests** | 20 end-to-end API tests cover every endpoint above, the security gate, signature checks, and persistence. |
+
+### What's new in v1.2
+
+Advocate now has 16 new capabilities on top of the core approve-and-send loop:
+
+1. **Goal templates** — one-click starting points for common caregiver requests.
+2. **Goal types** — a request-type hint that guides the draft prompt.
+3. **Appeal letter generator** — drafts a formal appeal for a denied service or medicine.
+4. **Denial letter decoder** — turns a denial letter into plain English, terms, and next steps.
+5. **Automatic to-do list** — action-needed replies become tasks you can check off.
+6. **Care profile** — one saved profile supplies context to every draft.
+7. **Care team** — a saved address book of pharmacies, insurers, and clinics.
+8. **Stale-email nudges** — a "Draft nudge" button for sent emails with no reply.
+9. **Tamper-evident audit chain** — a SHA-256 hash chain over the activity timeline, with a verify endpoint and UI badge.
+10. **Weekly summary + print** — an at-a-glance digest and a print-friendly care sheet.
+11. **Durable state** — an optional JSON snapshot that survives restarts.
+12. **Health details** — version, uptime, and live counts on `/health`.
+13. **Search and reply filters** — filter the whole dashboard and narrow the replies feed.
+14. **Toasts** — clear feedback after edit, approve, discard, nudge, task, and profile actions.
+15. **Live tab title** — urgent and pending counts in the browser tab.
+16. **Extended demo seed** — profile, contacts, tasks, and a longer timeline in one click.
 
 ### Reply translation in action
 
@@ -115,6 +151,8 @@ Advocate assumes email is hostile data.
 - **Webhook verification.** `POST /webhooks/agentboxd` verifies `X-Mailroom-Timestamp` + `X-Mailroom-Signature` = hex HMAC-SHA256(secret, `"<timestamp>.<raw body>"`), with a 300-second window. Bad signatures get HTTP 401.
 - **No diagnosis.** The system prompt forbids medical advice; admin paperwork only.
 - **Kill switch.** `POST /api/pause` pauses the Agentboxd inbox and returns 423 on approve attempts.
+- **Tamper-evident history.** Activity events are hash-chained; `GET /api/activity/verify` recomputes the chain and reports the first changed event. The care-log export includes the same timeline.
+- **Local state file.** Durable state is a local JSON snapshot (`data/`, git-ignored). Keep it on a trusted volume; never commit it.
 
 ## Quick start
 
@@ -145,7 +183,7 @@ Click **Load demo scenario** to fill every dashboard section. Type a goal, appro
 python -m pytest -q
 ```
 
-The 9 tests in [`tests/test_advocate.py`](tests/test_advocate.py) run the full HTTP API in demo mode with FastAPI's `TestClient`:
+The 20 tests in [`tests/test_advocate.py`](tests/test_advocate.py) and [`tests/test_features.py`](tests/test_features.py) run the full HTTP API in demo mode with FastAPI's `TestClient`:
 
 - goal → draft → **edit** → approve → double-approve rejection → discard
 - security gate: AI and local injection, phishing, DMARC failure, withheld mail, needs-human, unscreened, pending, AI-off, unscored; asserts blocked bodies never appear in the API
@@ -154,6 +192,13 @@ The 9 tests in [`tests/test_advocate.py`](tests/test_advocate.py) run the full H
 - demo seed, export contents, blocked bodies excluded from export
 - HMAC webhook signature: valid, missing, stale, wrong secret
 - pause kill switch (423) + demo reset; demo tools disabled (403)
+- templates + goal types; appeal letter draft + validation; denial decoder + validation
+- task auto-create from action-needed replies and task CRUD
+- care profile validation, contacts CRUD and duplicate/email checks
+- nudge creation, duplicate guard, and pending-draft rejection
+- hash-chain verification and tamper detection
+- weekly summary counts and text
+- persistence round-trip and `STATE_FILE=off` behavior
 
 ### 3. Run with live services
 
@@ -178,21 +223,33 @@ Copy `.env.example` to `.env`, fill in the keys, and restart. No code changes.
 | `FRONTEND_URL` | `http://localhost:5173` | Allowed CORS origin for a separate frontend host |
 | `VITE_API_URL` | — | Only for a separately hosted frontend; blank = same origin |
 | `DEMO_TOOLS` | — | Set `1` to allow seed/reset endpoints when not in demo mode |
+| `STATE_FILE` | `data/state.json` | JSON state snapshot path; set `off` to disable persistence |
 
 ## API reference
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/health` | Service status and current inbox address |
-| `GET` | `/api/config` | Inbox address, demo mode, demo tools flag, LLM provider |
-| `POST` | `/api/goals` | Goal description + optional patient context → one or more pending drafts (400 on validation, non-JSON, or uncertainty question) |
+| `GET` | `/health` | Service status, version, uptime, inbox address, and state counts |
+| `GET` | `/api/config` | Version, inbox address, demo mode, demo tools flag, LLM provider, feature list |
+| `GET` | `/api/goals/templates` | Five goal templates with sample description and context |
+| `POST` | `/api/goals` | Goal description + optional patient context + `goal_type` → one or more pending drafts (400 on validation, unknown type, non-JSON, or uncertainty question) |
 | `GET` | `/api/drafts` | All drafts with status `pending_approval` or `sent` |
 | `PATCH` | `/api/drafts/{id}` | Edit `subject`, `summary`, and/or `body` while pending (400 on invalid state or empty field) |
 | `POST` | `/api/drafts/{id}/approve` | Human approval → send via Agentboxd. 400 if not pending; 422 if recipient blocked; 423 if paused; 500 on an unexpected send failure (draft stays pending) |
 | `DELETE` | `/api/drafts/{id}` | Discard a draft (404 if missing) |
 | `GET` | `/api/inbox` | Replies, human-review holds, urgent alerts, and blocked records |
-| `GET` | `/api/activity` | Append-only activity timeline |
+| `POST` | `/api/appeals` | Draft a formal appeal letter from service, denial reason, insurer, reference, deadline (400 on invalid input) |
+| `POST` | `/api/denials/explain` | Decode a denial letter → plain summary, terms, next steps, `appeal_likely` |
+| `GET` | `/api/activity` | Append-only, hash-chained activity timeline |
+| `GET` | `/api/activity/verify` | Recompute the audit chain → `{valid, count, broken_at}` |
+| `GET` | `/api/summary` | Weekly digest: counts, headline, next actions, and plain text |
 | `GET` | `/api/export` | Download `advocate-care-log.txt` (plain text; blocked bodies excluded) |
+| `GET` / `POST` | `/api/tasks` | List tasks / add a task (`title`, optional `detail`) |
+| `PATCH` / `DELETE` | `/api/tasks/{id}` | Toggle done or rename a task / remove a task |
+| `GET` / `PUT` | `/api/profile` | Read / update the care profile (`patient_name`, `plan`, `doctor`, `pharmacy`, `medications`, `notes`) |
+| `GET` / `POST` | `/api/contacts` | List care-team contacts / add a contact (`name`, `role`, `address`, `phone`) |
+| `DELETE` | `/api/contacts/{id}` | Remove a contact |
+| `POST` | `/api/drafts/{id}/nudge` | Draft a polite follow-up for a sent email (400 if pending, duplicate, or missing) |
 | `POST` | `/api/pause` | Pause the inbox (kill switch) |
 | `POST` | `/api/demo/seed` | Load the full demo scenario — demo mode or `DEMO_TOOLS=1`, else 403 |
 | `POST` | `/api/demo/reset` | Clear state and unpause — same guard, else 403 |
@@ -226,17 +283,24 @@ GenHacks note: the only sponsor prize listed on the event page is **Best Use of 
 ```
 backend/
   main.py              FastAPI app: REST API, webhook verification, static frontend, inbox lifecycle
-  agent.py             Core brain: goal→draft, approval gate, edit/discard, polling, security gate, translation, seed/export
+  agent.py             Core brain: goal→draft, approval gate, edit/discard/nudge, polling, security gate,
+                       translation, appeals, denial decoder, tasks, profile, contacts, seed/export, state restore
   agentboxd_client.py  Agentboxd API client (inbox, send, unread, mark-read, pause, webhook, message fetch)
+  audit.py             SHA-256 hash chain over activity events (seal + verify)
+  care.py              Pure helpers: profile context line, weekly digest builder
+  knowledge.py         Goal templates and request-type prompt hints
+  storage.py           Optional JSON state snapshot (atomic write, graceful fallback)
   llm.py               One chat() wrapper across Claude, Gemini, Ollama, and demo
-  prompts.py           System prompt + draft and translation prompts
-  models.py            Pydantic models: Goal, DraftEmail, InboundMessage, ActivityEvent
+  prompts.py           System prompt + draft, translation, appeal, and denial prompts
+  models.py            Pydantic models: Goal, DraftEmail, InboundMessage, ActivityEvent, Task, CareProfile, Contact
 frontend/
-  src/App.jsx          Dashboard shell: polling, header, demo controls, export, pause
-  src/components/      StatusRow, GoalInput, DraftApproval, InboxView, BlockedLog, UrgentAlertBanner, ActivityTimeline, Glossary
-  src/styles.css       Brand stylesheet (palette from assets/brand/README.md)
+  src/App.jsx          Dashboard shell: polling, header, search/filter, demo controls, export, pause, toasts
+  src/components/      StatusRow, GoalInput, DraftApproval, SentList, InboxView, BlockedLog, UrgentAlertBanner
+  src/components/panels/  WeeklySummary, TasksPanel, AppealPanel, CareProfilePanel, ActivityTimeline, Glossary
+  src/components/ui/   ToastHost, SearchFilterBar
+  src/styles.css       Brand stylesheet (palette from assets/brand/README.md), responsive + print rules
   src/api.js           All HTTP calls
-tests/test_advocate.py End-to-end API tests (pytest + TestClient)
+tests/                 test_advocate.py (core flows) + test_features.py (extended features) — pytest + TestClient
 scripts/screenshot.mjs CDP screenshot helper used for the real dashboard captures
 docs/                  Master plan, verified impact stats, system prompt, API notes, competitor research, screenshots, GIFs
 submission/            Devpost copy, checklist, gallery images
@@ -248,10 +312,11 @@ advocate-genhacks-60s.mp4  The 60-second demo film (render sources live in local
 
 What was checked in this repo state:
 
-- `python -m pytest -q` → **9 passed** (API end-to-end in demo mode).
+- `python -m pytest -q` → **20 passed** (API end-to-end in demo mode, including all new features).
 - `python -m compileall -q backend` → clean.
 - `cd frontend && npm run build` → Vite production build passes.
-- The screenshots and GIFs in this README were captured from the running production build (`frontend/dist` served by FastAPI) with the demo scenario loaded, using headless Chrome.
+- The screenshots in this README were captured from the running production build (`frontend/dist` served by FastAPI) with the demo scenario loaded, using headless Chrome. All new panels (weekly summary, to-do list, appeals, care profile, timeline chain badge) render in the captures.
+- A CDP browser smoke check exercised template fill, denial decoding, task toggling, search filtering, live tab title, and nudge creation against the running app; all six behaved as expected. The GIFs are cut from the 60-second film.
 - Webhook HMAC verification and pause behavior are covered by tests.
 
 Not checked in this environment because keys or services were unavailable: a real Agentboxd inbox round-trip with live credentials, live Claude/Gemini calls, the Docker image build (Docker engine was not running), and the Deployxa deployment. Agentboxd paths and payloads were aligned with the current Agentboxd docs and exercised against a mock server; see [`docs/verification-report.md`](docs/verification-report.md).
