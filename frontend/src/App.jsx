@@ -75,10 +75,7 @@ export default function App() {
       {/* Header */}
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <img src="/favicon-512.png" alt="Advocate logo" width="46" height="46" style={{ borderRadius: 11 }} />
-            <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0, letterSpacing: '-0.5px' }}>Advocate</h1>
-          </div>
+          <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>🩺 Advocate</h1>
           <p style={{ fontSize: 14, color: '#666', margin: '4px 0 0' }}>{INBOX_ADDRESS}</p>
         </div>
         <button

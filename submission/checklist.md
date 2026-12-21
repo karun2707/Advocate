@@ -1,0 +1,41 @@
+# Devpost submission checklist — GenHacks (deadline Dec 26, 2026, 5:00 PM EST)
+
+Submit by **Dec 26 noon EST** (5-hour buffer). Copy blocks: `devpost-copy.md`.
+
+## Fields
+
+- [ ] Project name: **Advocate**
+- [ ] Tagline pasted from devpost-copy.md
+- [ ] **Track: Healthcare & Environmental** (choose exactly one on Devpost)
+- [ ] Demo video URL pasted — YouTube (unlisted OK) or Vimeo, **embedding ON**
+- [ ] Try-it link: live Deployxa URL resolves (open in incognito, full flow works)
+- [ ] Code link: **public** GitHub repo (test in incognito — logged-out view works)
+- [ ] Built With tags match devpost-copy.md (MedGemma only if live)
+- [ ] Gallery images uploaded in order (banner, before-after, architecture, dashboard-real, stats)
+- [ ] Project thumbnail set (use `assets/brand/png/og-dark-1200x630.png` if Devpost asks)
+- [ ] **Every team member added** (names/emails): [FILL IN]
+- [ ] Sponsor opt-ins checked: Best Use of Agentboxd · Best Use of Deployxa · Best Use of OpenDesign
+
+## Before you hit submit
+
+- [ ] Video final render used the REAL live URL + repo URL: set them in
+      `video/render_config.json`, re-run `python video/make_audio.py && python video/render_film.py`,
+      re-upload, confirm the close card (last 8s) shows real URLs — not the fallback line.
+- [ ] If real screen capture replaced the reconstruction: confirm `video/CREDITS.md` updated.
+- [ ] Demo video embeds and plays inside the Devpost preview (not just on YouTube).
+- [ ] Click every link in the preview: live URL, repo, video, sponsor sites.
+- [ ] Stats read-back against `docs/impact-stats.md` (no paraphrase drift, no banned composite stat).
+- [ ] No secrets, API keys, or real patient data anywhere in repo, screenshots, or video frames.
+- [ ] `.env` is NOT committed; `.env.example` has all keys blank.
+
+## After submitting
+
+- [ ] Keep the Deployxa deployment + Agentboxd inbox alive through judging (Jan 7).
+- [ ] Do not rotate keys or pause the inbox during judging.
+- [ ] Screenshot the submitted Devpost page for your records.
+
+## Judge-proofing (30 seconds each)
+
+- [ ] Can a stranger state the one-sentence idea after the video? ("AI agent with its own inbox does the healthcare paperwork; you approve every email.")
+- [ ] Is the security beat visible (Blocked log, "agent never saw this") in both film and gallery?
+- [ ] Does the live URL load the dashboard header with `advocate-dad@agents.agentboxd.com`?
