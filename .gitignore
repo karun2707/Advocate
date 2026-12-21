@@ -6,4 +6,5 @@ venv/
 .venv/
 frontend/dist/
 video/
+*.chrome-*/data/
 *.chrome-*/

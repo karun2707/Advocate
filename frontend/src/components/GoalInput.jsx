@@ -1,28 +1,36 @@
 import React, { useState } from 'react'
 import { api } from '../api.js'
 
-const EXAMPLES = [
+const FALLBACK_TEMPLATES = [
   {
-    label: 'Prior auth for refill',
+    id: 'prior_auth',
+    label: 'Prior authorization',
     description: "Dad's pharmacy says the metformin refill needs a prior auth from his cardiologist. Can you handle this?",
-    context: 'Medicare Advantage, cardiologist Dr. Chen at Toronto General, Shoppers Drug Mart pharmacy',
+    patient_context: 'Medicare Advantage · cardiologist Dr. Chen at Toronto General · Shoppers Drug Mart pharmacy',
+    goal_type: 'prior_auth',
   },
   {
+    id: 'appointment',
     label: 'Appointment confirmation',
     description: "Confirm Dad's cardiology appointment next Tuesday and ask what records to bring.",
-    context: 'Dr. Chen at Toronto General',
+    patient_context: 'Dr. Chen at Toronto General',
+    goal_type: 'appointment',
   },
   {
+    id: 'records',
     label: 'Records release',
     description: "Request a copy of Dad's recent lab records to share with his new doctor.",
-    context: 'Toronto General Hospital, Dr. Chen',
+    patient_context: 'Toronto General Hospital · Dr. Chen',
+    goal_type: 'records',
   },
 ]
 
 // The caregiver's primary interaction point.
-export default function GoalInput({ onSubmitted, paused }) {
+export default function GoalInput({ onSubmitted, paused, templates, notify }) {
+  const examples = templates && templates.length > 0 ? templates : FALLBACK_TEMPLATES
   const [description, setDescription] = useState('')
   const [patientContext, setPatientContext] = useState('')
+  const [goalType, setGoalType] = useState('auto')
   const [localLoading, setLocalLoading] = useState(false)
   const [localError, setLocalError] = useState(null)
   const [lastQuestion, setLastQuestion] = useState(null)
@@ -42,10 +50,13 @@ export default function GoalInput({ onSubmitted, paused }) {
     setLocalError(null)
     setLastQuestion(null)
     try {
-      await api.submitGoal(description, patientContext)
+      const res = await api.submitGoal(description, patientContext, goalType)
+      const count = res?.drafts?.length || 1
+      notify?.(`${count} draft${count > 1 ? 's' : ''} ready for your approval`)
       await onSubmitted()
       setDescription('')
       setPatientContext('')
+      setGoalType('auto')
     } catch (e) {
       const status = e.response?.status
       const detail = e.response?.data?.detail
@@ -55,6 +66,7 @@ export default function GoalInput({ onSubmitted, paused }) {
         } else if (
           detail.startsWith('Goal') ||
           detail.startsWith('Draft') ||
+          detail.includes('Unknown goal type') ||
           detail.includes('invalid') ||
           detail.includes('too long')
         ) {
@@ -72,18 +84,19 @@ export default function GoalInput({ onSubmitted, paused }) {
 
   function applyExample(ex) {
     setDescription(ex.description)
-    setPatientContext(ex.context)
+    setPatientContext(ex.patient_context || '')
+    setGoalType(ex.goal_type || 'auto')
     setLocalError(null)
     setLastQuestion(null)
   }
 
   return (
-    <section className="section">
+    <section className="section sc-goal">
       <h2>New goal</h2>
       {!description && (
         <div className="examples">
-          {EXAMPLES.map((ex) => (
-            <button key={ex.label} type="button" className="example-chip" onClick={() => applyExample(ex)}>
+          {examples.map((ex) => (
+            <button key={ex.id || ex.label} type="button" className="example-chip" onClick={() => applyExample(ex)}>
               {ex.label}
             </button>
           ))}
@@ -100,15 +113,26 @@ export default function GoalInput({ onSubmitted, paused }) {
         <div className="form-row">
           <input
             className="field"
-            placeholder="e.g. Medicare Advantage · cardiologist Dr. Chen at Toronto General · Shoppers Drug Mart pharmacy"
+            placeholder="e.g. Medicare Advantage · cardiologist Dr. Chen at Toronto General · Shoppers Drug Mart pharmacy (blank uses your care profile)"
             value={patientContext}
             onChange={(e) => setPatientContext(e.target.value)}
           />
         </div>
         <div className="form-actions">
-          <span className="section-note" style={{ margin: 0 }}>
-            Advocate drafts. You approve. Nothing sends on its own.
-          </span>
+          <label className="goal-type-label">
+            Request type
+            <select
+              className="field goal-type-select"
+              value={goalType}
+              onChange={(e) => setGoalType(e.target.value)}
+              aria-label="Request type"
+            >
+              <option value="auto">Auto — pick the best type</option>
+              {examples.map((ex) => (
+                <option key={ex.id || ex.label} value={ex.goal_type}>{ex.label}</option>
+              ))}
+            </select>
+          </label>
           <button
             type="submit"
             className="btn btn-primary"
@@ -118,6 +142,9 @@ export default function GoalInput({ onSubmitted, paused }) {
             {paused ? 'Advocate is paused' : localLoading ? 'Drafting…' : 'Draft emails →'}
           </button>
         </div>
+        <p className="section-note" style={{ margin: '8px 0 0' }}>
+          Advocate drafts. You approve. Nothing sends on its own.
+        </p>
       </form>
 
       {localError && <p className="form-error">{localError}</p>}

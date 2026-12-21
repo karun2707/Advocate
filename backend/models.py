@@ -1,20 +1,16 @@
 """Pydantic data models + the shared MessageStatus enum.
 
-Storage is in-memory (module-level dicts in agent.py) for the hackathon.
-Each model maps directly to a table later — Pydantic already defines the
-schema, so swapping to SQLite post-demo changes only the storage layer.
+State lives in agent.py collections and is snapshotted to data/state.json
+when persistence is enabled. Each model is a clean row shape, so moving to
+SQLite later changes only the storage layer.
 """
 from enum import Enum
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class MessageStatus(str, Enum):
-    """Shared across DraftEmail and InboundMessage.
-
-    The frontend uses `status` to decide which dashboard section renders a
-    card, so one consistent enum keeps that routing a simple switch.
-    """
+    """Shared across DraftEmail and InboundMessage."""
 
     PENDING_APPROVAL = "pending_approval"  # draft awaiting caregiver approval
     SENT = "sent"  # outbound sent, OR inbound reply processed normally
@@ -27,6 +23,7 @@ class Goal(BaseModel):
     id: str
     description: str
     patient_context: str = ""
+    goal_type: str = "auto"
     created_at: str  # ISO 8601, UTC
 
 
@@ -38,6 +35,9 @@ class DraftEmail(BaseModel):
     body: str
     summary: str  # one-sentence plain-English description for the caregiver
     status: MessageStatus = MessageStatus.PENDING_APPROVAL
+    kind: str = "email"  # email | follow_up | appeal | nudge
+    source_draft_id: str | None = None
+    sent_at: str | None = None
 
 
 class InboundMessage(BaseModel):
@@ -56,7 +56,38 @@ class InboundMessage(BaseModel):
 
 class ActivityEvent(BaseModel):
     id: str
-    kind: str  # goal | draft | approval | reply | urgent | blocked | security
+    kind: str  # goal | draft | edit | approval | nudge | appeal | reply | urgent | blocked | security | task | profile | contact | decode
     title: str
     detail: str = ""
+    created_at: str = ""
+    prev_hash: str = ""
+    hash: str = ""
+
+
+class Task(BaseModel):
+    id: str
+    title: str
+    detail: str = ""
+    source_message_id: str | None = None
+    done: bool = False
+    created_at: str = ""
+    completed_at: str | None = None
+
+
+class CareProfile(BaseModel):
+    patient_name: str = ""
+    plan: str = ""
+    doctor: str = ""
+    pharmacy: str = ""
+    medications: list[str] = Field(default_factory=list)
+    notes: str = ""
+    updated_at: str = ""
+
+
+class Contact(BaseModel):
+    id: str
+    name: str
+    role: str = "other"  # pharmacy | insurer | doctor | billing | other
+    address: str
+    phone: str = ""
     created_at: str = ""

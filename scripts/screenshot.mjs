@@ -39,7 +39,7 @@ await send('Page.navigate', { url })
 await new Promise((r) => setTimeout(r, 2500))
 const metrics = await send('Page.getLayoutMetrics')
 const contentHeight = Math.ceil(metrics.cssContentSize?.height || metrics.contentSize.height)
-const shotHeight = full ? Math.min(contentHeight, 6000) : height
+const shotHeight = full ? Math.min(contentHeight, 10000) : height
 const result = await send('Page.captureScreenshot', {
   format: 'png',
   captureBeyondViewport: full,

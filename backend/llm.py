@@ -114,6 +114,87 @@ _ACTION_KEYWORDS = (
 def _demo(messages: list[dict]) -> str:
     text = messages[-1]["content"] if messages else ""
 
+    # --- appeal letter path ---
+    if "Draft a formal insurance appeal letter" in text:
+        def grab(label: str) -> str:
+            m = _re.search(rf"^{label}: (.*)$", text, _re.M)
+            return m.group(1).strip() if m else ""
+
+        patient = grab("Patient") or "the patient"
+        insurer = grab("Insurer") or "the insurer"
+        service = grab("Service or medication") or "the requested service"
+        reason = grab("Denial reason") or "the stated denial reason"
+        reference = grab("Reference number") or "not provided"
+        deadline = grab("Appeal deadline") or "the deadline on the denial letter"
+        to = insurer if "@" in insurer else "appeals@insurer.example"
+        insurer_label = insurer
+        return _json.dumps({
+            "summary": f"Drafts a formal appeal asking {insurer_label} to reconsider the denial of {service}.",
+            "to": to,
+            "subject": f"Formal appeal — denial of {service} (ref: {reference})",
+            "body": (
+                f"To the Appeals Department,\n\n"
+                f"I am writing on behalf of {patient} to appeal the denial of {service}.\n"
+                f"Reference number: {reference}\n"
+                f"Reason given for denial: {reason}\n\n"
+                f"I respectfully ask you to reconsider this decision. Our doctor can "
+                f"provide supporting records. Please tell us in writing what documents "
+                f"you need and confirm the appeal deadline ({deadline}).\n\n"
+                "Thank you,\nAdvocate (on behalf of the family)"
+            ),
+        })
+
+    # --- denial decoder path ---
+    if "Explain this insurance denial letter" in text:
+        idx = text.find("Denial letter:")
+        body = text[idx + len("Denial letter:"):] if idx >= 0 else text
+        body = body.split("Respond with ONLY")[0].strip()
+        low = body.lower()
+        terms = []
+        if "medically necessary" in low or "medical necessity" in low:
+            terms.append({
+                "term": "Medically necessary",
+                "meaning": "The insurer's view that the service is not needed for this patient. A doctor can challenge this in writing.",
+            })
+        if "prior authorization" in low or "prior auth" in low:
+            terms.append({
+                "term": "Prior authorization",
+                "meaning": "Permission the insurer requires before it pays for a medicine, test, or procedure.",
+            })
+        if "out-of-network" in low or "out of network" in low:
+            terms.append({
+                "term": "Out-of-network",
+                "meaning": "A provider or pharmacy that does not have a contract with this plan.",
+            })
+        if "step therapy" in low:
+            terms.append({
+                "term": "Step therapy",
+                "meaning": "A rule that asks the patient to try a cheaper medicine first.",
+            })
+        if "experimental" in low:
+            terms.append({
+                "term": "Experimental",
+                "meaning": "The insurer says the treatment is not yet proven for this use. A doctor can ask for a peer review.",
+            })
+        next_steps = [
+            "Find the appeal deadline printed on the letter and write it down.",
+            "Call the number on the letter to confirm how to submit an appeal.",
+            "Ask the doctor's office for a short letter that supports the request.",
+        ]
+        if "coding" in low or "billing error" in low or "incorrect code" in low:
+            next_steps.insert(0, "Call the billing office and ask them to correct the code and resubmit.")
+        if "not a covered benefit" in low or "not covered" in low:
+            next_steps.append("Ask the plan whether a covered alternative exists or whether an exception can be requested.")
+        return _json.dumps({
+            "plain_summary": (
+                "This letter says the insurer denied a request for coverage. It gives a reason and "
+                "usually a deadline to appeal. This is an administrative summary, not medical advice."
+            ),
+            "terms": terms,
+            "next_steps": next_steps,
+            "appeal_likely": True,
+        })
+
     # --- draft path ---
     if "Draft ONE administrative email" in text:
         m = _re.search(r"Caregiver goal: (.*)", text)

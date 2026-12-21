@@ -13,19 +13,25 @@ import json
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from . import agentboxd_client, llm, prompts
+from . import agentboxd_client, audit, care, knowledge, llm, prompts, storage
 from .models import (
     ActivityEvent,
+    CareProfile,
+    Contact,
     DraftEmail,
     Goal,
     InboundMessage,
     MessageStatus,
+    Task,
 )
 
 _drafts: dict[str, DraftEmail] = {}
 _inbound: dict[str, InboundMessage] = {}
 _processed_ids: set[str] = set()  # belt-and-suspenders dedup (mark_read can fail)
 _events: list[ActivityEvent] = []
+_tasks: dict[str, Task] = {}
+_contacts: dict[str, Contact] = {}
+_profile: CareProfile = CareProfile()
 
 INBOX_ID: str | None = None  # set once at startup via set_inbox()
 INBOX_ADDRESS: str | None = None
@@ -51,14 +57,21 @@ def _ago(minutes: int) -> str:
 
 
 def _log(kind: str, title: str, detail: str = "", created_at: str | None = None) -> ActivityEvent:
+    """Append one sealed event to the hash-chained timeline and save state."""
+    prev_hash = _events[-1].hash if _events else audit.GENESIS
+    event_id = str(uuid.uuid4())
+    created = created_at or _now()
     event = ActivityEvent(
-        id=str(uuid.uuid4()),
+        id=event_id,
         kind=kind,
         title=title,
         detail=detail,
-        created_at=created_at or _now(),
+        created_at=created,
+        prev_hash=prev_hash,
+        hash=audit.compute_hash(prev_hash, event_id, kind, title, detail, created),
     )
     _events.append(event)
+    _persist()
     return event
 
 
@@ -66,15 +79,76 @@ def get_activity() -> list[ActivityEvent]:
     return list(_events)
 
 
+def verify_activity() -> dict:
+    return audit.verify_chain(_events)
+
+
+def _persist() -> None:
+    """Snapshot state to disk when persistence is enabled (never fatal)."""
+    storage.save_state(
+        {
+            "drafts": [d.model_dump(mode="json") for d in _drafts.values()],
+            "inbound": [m.model_dump(mode="json") for m in _inbound.values()],
+            "processed_ids": sorted(_processed_ids),
+            "events": [e.model_dump(mode="json") for e in _events],
+            "tasks": [t.model_dump(mode="json") for t in _tasks.values()],
+            "profile": _profile.model_dump(mode="json"),
+            "contacts": [c.model_dump(mode="json") for c in _contacts.values()],
+        }
+    )
+
+
+def restore_state() -> bool:
+    """Load the saved snapshot, if present. Called once at startup."""
+    global _profile
+    data = storage.load_state()
+    if not data:
+        return False
+    try:
+        _drafts.clear()
+        _inbound.clear()
+        _processed_ids.clear()
+        _events.clear()
+        _tasks.clear()
+        _contacts.clear()
+        for d in data.get("drafts", []):
+            draft = DraftEmail.model_validate(d)
+            _drafts[draft.id] = draft
+        for m in data.get("inbound", []):
+            msg = InboundMessage.model_validate(m)
+            _inbound[msg.id] = msg
+        _processed_ids.update(str(x) for x in data.get("processed_ids", []))
+        for e in data.get("events", []):
+            _events.append(ActivityEvent.model_validate(e))
+        for t in data.get("tasks", []):
+            task = Task.model_validate(t)
+            _tasks[task.id] = task
+        for c in data.get("contacts", []):
+            contact = Contact.model_validate(c)
+            _contacts[contact.id] = contact
+        _profile = CareProfile.model_validate(data.get("profile") or {})
+        return True
+    except Exception as e:
+        print(f"State restore warning: {e}")
+        reset_state()
+        return False
+
+
 # --- 2.1 goal -> draft pipeline ----------------------------------------------
-def process_goal(description: str, patient_context: str = "") -> list[DraftEmail]:
+def process_goal(
+    description: str, patient_context: str = "", goal_type: str = "auto"
+) -> list[DraftEmail]:
     # Input validation — before spending an LLM call.
     if not description or not description.strip():
         raise ValueError("Goal description cannot be empty")
     if len(description) > 2000:
         raise ValueError("Goal description too long — please summarize")
+    goal_type = (goal_type or "auto").strip().lower()
+    if goal_type not in knowledge.GOAL_TYPE_HINTS:
+        raise ValueError(f"Unknown goal type: {goal_type}")
     if not patient_context or not patient_context.strip():
-        patient_context = "No additional context provided"
+        # The saved care profile becomes context when the caregiver leaves it blank.
+        patient_context = care.format_profile_context(_profile) or "No additional context provided"
     elif len(patient_context) > 1000:
         patient_context = patient_context[:1000]
 
@@ -82,10 +156,13 @@ def process_goal(description: str, patient_context: str = "") -> list[DraftEmail
         id=str(uuid.uuid4()),
         description=description.strip(),
         patient_context=patient_context,
+        goal_type=goal_type,
         created_at=_now(),
     )
     prompt = prompts.DRAFT_EMAIL_PROMPT.format(
-        goal=goal.description, patient_context=patient_context
+        goal=goal.description,
+        patient_context=patient_context,
+        goal_type=knowledge.hint_for(goal_type),
     )
     raw = llm.chat(prompts.ADVOCATE_SYSTEM_PROMPT, [{"role": "user", "content": prompt}])
 
@@ -210,6 +287,7 @@ def approve_draft(draft_id: str) -> DraftEmail:
             "Advocate is paused. Reactivate in the Agentboxd dashboard."
         )
     draft.status = MessageStatus.SENT
+    draft.sent_at = _now()
     _drafts[draft_id] = draft
     _log("approval", f"Email approved & sent to {draft.to}", draft.subject)
     return draft
@@ -362,6 +440,10 @@ def handle_inbound(raw_message: dict) -> InboundMessage | None:
         "Reply translated to plain English" + (" — action needed" if action_needed else ""),
         f"From {sender}: {subject}",
     )
+
+    # Actionable replies become a to-do item automatically, using next_step.
+    if action_needed and inbound.next_step:
+        create_task(inbound.next_step, f"From reply: {subject}", source_message_id=msg_id)
 
     # Case 3 — suggested follow-up draft (loops back to the approval queue).
     # Never draft a reply to an auto-responder (two bots would loop forever).
@@ -586,17 +668,24 @@ def create_suggested_follow_up(
         return []
     for d in drafts:
         d.summary = d.summary + " (Suggested follow-up — review before sending)"
+        d.kind = "follow_up"
+    _persist()
     return drafts
 
 
 # --- demo scenario + care-log export -----------------------------------------
 def reset_state() -> None:
-    """Clear all in-memory state and unpause the demo kill switch."""
+    """Clear all in-memory state, unpause the demo kill switch, save empty state."""
+    global _profile
     _drafts.clear()
     _inbound.clear()
     _processed_ids.clear()
     _events.clear()
+    _tasks.clear()
+    _contacts.clear()
+    _profile = CareProfile()
     agentboxd_client.reset_demo_pause()
+    _persist()
 
 
 def seed_demo() -> dict:
@@ -620,7 +709,7 @@ def seed_demo() -> dict:
         created_at=_ago(30),
     )
 
-    def add_draft(to, subject, summary, body, status, ago):
+    def add_draft(to, subject, summary, body, status, ago, kind="email", sent_at=None):
         draft = DraftEmail(
             id=str(uuid.uuid4()),
             goal_id=goal.id,
@@ -629,6 +718,8 @@ def seed_demo() -> dict:
             body=body,
             summary=summary,
             status=status,
+            kind=kind,
+            sent_at=sent_at,
         )
         _drafts[draft.id] = draft
         return draft
@@ -665,6 +756,9 @@ def seed_demo() -> dict:
         MessageStatus.PENDING_APPROVAL,
         8,
     )
+    d1.sent_at = _ago(26)
+    d2.sent_at = _ago(25)
+    d3.kind = "follow_up"
 
     def add_inbound(mid, sender, subject, summary, status, ago, action_needed=False,
                     next_step=None, raw_body=None, blocked_reason=None):
@@ -743,6 +837,47 @@ def seed_demo() -> dict:
         blocked_reason="ai:phishing",
     )
 
+    global _profile
+    _profile = CareProfile(
+        patient_name="Robert (Dad)",
+        plan="Medicare Advantage",
+        doctor="Dr. Chen — Toronto General Cardiology",
+        pharmacy="Shoppers Drug Mart Pharmacy",
+        medications=["Metformin HCl ER", "Atorvastatin"],
+        notes="Lives alone. Prefers phone calls after 5 PM.",
+        updated_at=_ago(60),
+    )
+    for contact in (
+        Contact(id="contact-pharmacy", name="Shoppers Pharmacy", role="pharmacy", address="pharmacy@shoppersdrugmart.example", created_at=_ago(90)),
+        Contact(id="contact-doctor", name="Dr. Chen's office", role="doctor", address="office@torontogeneral.example", created_at=_ago(90)),
+        Contact(id="contact-insurer", name="Medicare Advantage prior auth", role="insurer", address="priorauth@medicare-advantage.example", created_at=_ago(90)),
+        Contact(id="contact-billing", name="Hospital billing", role="billing", address="billing@torontogeneral.example", created_at=_ago(90)),
+    ):
+        _contacts[contact.id] = contact
+
+    t1 = Task(
+        id=str(uuid.uuid4()),
+        title="Ask Dr. Chen's office to send the prior-auth form to the pharmacy.",
+        detail="From pharmacy reply — action needed.",
+        created_at=_ago(14),
+    )
+    t2 = Task(
+        id=str(uuid.uuid4()),
+        title="Confirm Tuesday's cardiology appointment and ask what to bring.",
+        detail="Added for the appointment confirmation draft.",
+        created_at=_ago(8),
+    )
+    t3 = Task(
+        id=str(uuid.uuid4()),
+        title="Send the prior-auth request to the pharmacy.",
+        detail="Approved and sent.",
+        done=True,
+        created_at=_ago(27),
+        completed_at=_ago(26),
+    )
+    for task in (t1, t2, t3):
+        _tasks[task.id] = task
+
     _log("goal", "New goal received", goal.description, _ago(30))
     _log("draft", "Draft created for pharmacy@shoppersdrugmart.example", d1.subject, _ago(29))
     _log("draft", "Draft created for office@torontogeneral.example", d2.subject, _ago(29))
@@ -756,11 +891,15 @@ def seed_demo() -> dict:
     _log("draft", "Draft created for cardiology@torontogeneral.example", d4.subject, _ago(8))
     _log("urgent", "Urgent medical alert", "From care@torontogeneral.example: Urgent — please read", _ago(6))
     _log("blocked", "Blocked: ai:phishing", "From member-services@insurance-alert.example. Content withheld.", _ago(4))
+    _log("task", "Task added from action-needed reply", t1.title, _ago(14))
+    _log("task", "Task added for appointment follow-up", t2.title, _ago(8))
 
     return {
         "drafts": len(_drafts),
         "messages": len(_inbound),
         "events": len(_events),
+        "tasks": len(_tasks),
+        "contacts": len(_contacts),
     }
 
 
@@ -829,9 +968,326 @@ def export_care_log() -> str:
             "",
         ]
 
-    lines.append("== ACTIVITY TIMELINE ==")
+    lines.append("== CARE PROFILE ==")
+    profile_text = care.format_profile_context(_profile)
+    lines.append(profile_text or "None.")
+    lines.append("")
+
+    lines.append("== TO-DO LIST ==")
+    if not _tasks:
+        lines.append("None.")
+    for task in sorted(_tasks.values(), key=lambda t: t.created_at):
+        mark = "[x]" if task.done else "[ ]"
+        lines.append(f"- {mark} {task.title}")
+        if task.detail:
+            lines.append(f"  Note: {task.detail}")
+    lines.append("")
+
+    lines.append("== CARE TEAM ==")
+    if not _contacts:
+        lines.append("None.")
+    for contact in sorted(_contacts.values(), key=lambda c: c.name):
+        phone = f" · {contact.phone}" if contact.phone else ""
+        lines.append(f"- {contact.name} ({contact.role}): {contact.address}{phone}")
+    lines.append("")
+
+    lines.append("== ACTIVITY TIMELINE (HASH-CHAINED) ==")
     for ev in sorted(_events, key=lambda e: e.created_at):
         detail = f" — {ev.detail}" if ev.detail else ""
         lines.append(f"- {ev.created_at} | {ev.title}{detail}")
 
     return "\n".join(lines) + "\n"
+
+
+# --- templates, appeals, denial decoder ---------------------------------------
+def get_goal_templates() -> list[dict]:
+    return knowledge.templates()
+
+
+def draft_appeal(
+    service: str,
+    denial_reason: str,
+    insurer: str = "",
+    reference: str = "",
+    deadline: str = "",
+    patient_name: str = "",
+) -> DraftEmail:
+    """Draft a formal appeal letter and place it in the approval queue."""
+    service = (service or "").strip()
+    denial_reason = (denial_reason or "").strip()
+    if not service:
+        raise ValueError("Service or medication cannot be empty")
+    if len(service) > 300:
+        raise ValueError("Service or medication is too long")
+    if not denial_reason:
+        raise ValueError("Denial reason cannot be empty")
+    if len(denial_reason) > 2000:
+        raise ValueError("Denial reason is too long")
+    insurer = (insurer or "").strip()[:300]
+    reference = (reference or "").strip().replace("\n", " ")[:100]
+    deadline = (deadline or "").strip().replace("\n", " ")[:100]
+    patient = (patient_name or "").strip()[:100] or _profile.patient_name or "the patient"
+
+    prompt = prompts.APPEAL_LETTER_PROMPT.format(
+        patient=patient,
+        insurer=insurer or _profile.plan or "the insurer",
+        service=service,
+        denial_reason=denial_reason.replace("\n", " "),
+        reference=reference or "not provided",
+        deadline=deadline or "the deadline on the denial letter",
+    )
+    raw = llm.chat(prompts.ADVOCATE_SYSTEM_PROMPT, [{"role": "user", "content": prompt}])
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        raise ValueError("Could not draft the appeal letter right now")
+    if isinstance(parsed, dict) and parsed.get("uncertain") is True:
+        raise ValueError(parsed.get("question", "Advocate needs more information"))
+    if not isinstance(parsed, dict):
+        raise ValueError("Could not parse the appeal letter")
+    for field in ("summary", "to", "subject", "body"):
+        if not parsed.get(field):
+            raise ValueError(f"Appeal draft is missing: {field}")
+    if "@" not in str(parsed["to"]):
+        raise ValueError("Appeal recipient is not a valid email address")
+    draft = DraftEmail(
+        id=str(uuid.uuid4()),
+        goal_id=str(uuid.uuid4()),
+        to=str(parsed["to"]),
+        subject=str(parsed["subject"]),
+        body=str(parsed["body"]),
+        summary=str(parsed["summary"]),
+        kind="appeal",
+    )
+    _drafts[draft.id] = draft
+    _log("appeal", f"Appeal letter drafted for {draft.to}", draft.subject)
+    return draft
+
+
+def explain_denial(text: str) -> dict:
+    """Decode a denial letter into plain English, terms, and next steps."""
+    if not text or not text.strip():
+        raise ValueError("Denial letter text cannot be empty")
+    if len(text.strip()) < 10:
+        raise ValueError("Denial letter text is too short")
+    if len(text) > 5000:
+        raise ValueError("Denial letter text is too long — please paste a shorter excerpt")
+    prompt = prompts.EXPLAIN_DENIAL_PROMPT.format(text=text.strip())
+    raw = llm.chat(prompts.ADVOCATE_SYSTEM_PROMPT, [{"role": "user", "content": prompt}])
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        raise ValueError("Could not explain this letter right now")
+    if not isinstance(parsed, dict) or not parsed.get("plain_summary"):
+        raise ValueError("Could not explain this letter right now")
+    terms = []
+    for item in parsed.get("terms") or []:
+        if isinstance(item, dict) and item.get("term"):
+            terms.append({"term": str(item["term"]), "meaning": str(item.get("meaning", ""))})
+    steps = [str(s) for s in (parsed.get("next_steps") or []) if str(s).strip()]
+    result = {
+        "plain_summary": str(parsed["plain_summary"]),
+        "terms": terms[:8],
+        "next_steps": steps[:8],
+        "appeal_likely": bool(parsed.get("appeal_likely", True)),
+    }
+    _log("decode", "Denial letter explained in plain English", result["plain_summary"][:120])
+    return result
+
+
+# --- tasks (caregiver to-do list) --------------------------------------------
+def get_tasks() -> list[Task]:
+    return list(_tasks.values())
+
+
+def create_task(title: str, detail: str = "", source_message_id: str | None = None) -> Task:
+    title = (title or "").strip()
+    if not title:
+        raise ValueError("Task title cannot be empty")
+    if len(title) > 300:
+        raise ValueError("Task title is too long")
+    detail = (detail or "").strip()[:500]
+    if source_message_id:
+        for existing in _tasks.values():
+            if existing.source_message_id == source_message_id and not existing.done:
+                return existing
+    task = Task(
+        id=str(uuid.uuid4()),
+        title=title,
+        detail=detail,
+        source_message_id=source_message_id,
+        created_at=_now(),
+    )
+    _tasks[task.id] = task
+    _log("task", "Task added", title)
+    return task
+
+
+def update_task(task_id: str, done: bool | None = None, title: str | None = None) -> Task:
+    task = _tasks.get(task_id)
+    if not task:
+        raise ValueError(f"Task not found: {task_id}")
+    changed = False
+    if title is not None:
+        title = title.strip()
+        if not title:
+            raise ValueError("Task title cannot be empty")
+        task.title = title[:300]
+        changed = True
+    if done is not None:
+        task.done = bool(done)
+        task.completed_at = _now() if task.done else None
+        _log("task", "Task completed" if task.done else "Task reopened", task.title)
+        changed = True
+    if not changed:
+        _log("task", "Task updated", task.title)
+    _tasks[task_id] = task
+    _persist()
+    return task
+
+
+def delete_task(task_id: str) -> None:
+    task = _tasks.get(task_id)
+    if not task:
+        raise ValueError(f"Task not found: {task_id}")
+    del _tasks[task_id]
+    _log("task", "Task removed", task.title)
+
+
+# --- care profile + care team ------------------------------------------------
+def get_profile() -> CareProfile:
+    return _profile
+
+
+def update_profile(data: dict) -> CareProfile:
+    global _profile
+    limits = {
+        "patient_name": 100,
+        "plan": 200,
+        "doctor": 200,
+        "pharmacy": 200,
+        "notes": 1000,
+    }
+    cleaned: dict = {}
+    for key, limit in limits.items():
+        if key in data and data[key] is not None:
+            value = str(data[key]).strip()
+            if len(value) > limit:
+                raise ValueError(f"{key.replace('_', ' ').title()} is too long")
+            cleaned[key] = value
+    if "medications" in data and data["medications"] is not None:
+        raw_meds = data["medications"]
+        if isinstance(raw_meds, str):
+            raw_meds = raw_meds.split(",")
+        if not isinstance(raw_meds, (list, tuple)):
+            raise ValueError("Medications must be a list")
+        meds = []
+        for item in raw_meds:
+            item = str(item).strip()
+            if not item:
+                continue
+            if len(item) > 100:
+                raise ValueError("A medication name is too long")
+            meds.append(item)
+        if len(meds) > 30:
+            raise ValueError("Too many medications")
+        cleaned["medications"] = meds
+    _profile = _profile.model_copy(update={**cleaned, "updated_at": _now()})
+    _log("profile", "Care profile updated", _profile.patient_name or "Profile saved")
+    return _profile
+
+
+def get_contacts() -> list[Contact]:
+    return list(_contacts.values())
+
+
+def add_contact(name: str, role: str = "other", address: str = "", phone: str = "") -> Contact:
+    name = (name or "").strip()
+    address = (address or "").strip().lower()
+    role = (role or "other").strip().lower()[:30] or "other"
+    phone = (phone or "").strip()[:40]
+    if not name:
+        raise ValueError("Contact name cannot be empty")
+    if len(name) > 100:
+        raise ValueError("Contact name is too long")
+    if "@" not in address or len(address) > 254:
+        raise ValueError("Contact email address is invalid")
+    if any(c.address == address for c in _contacts.values()):
+        raise ValueError("A contact with this email already exists")
+    contact = Contact(
+        id=str(uuid.uuid4()),
+        name=name,
+        role=role,
+        address=address,
+        phone=phone,
+        created_at=_now(),
+    )
+    _contacts[contact.id] = contact
+    _log("contact", "Contact added", f"{contact.name} — {contact.address}")
+    return contact
+
+
+def delete_contact(contact_id: str) -> None:
+    contact = _contacts.get(contact_id)
+    if not contact:
+        raise ValueError(f"Contact not found: {contact_id}")
+    del _contacts[contact_id]
+    _log("contact", "Contact removed", f"{contact.name} — {contact.address}")
+
+
+# --- nudges (stale sent email follow-ups) ------------------------------------
+def nudge_draft(draft_id: str) -> DraftEmail:
+    draft = _drafts.get(draft_id)
+    if not draft:
+        raise ValueError(f"Draft not found: {draft_id}")
+    if draft.status != MessageStatus.SENT:
+        raise ValueError("Only sent emails can be nudged")
+    for existing in _drafts.values():
+        if (
+            existing.kind == "nudge"
+            and existing.source_draft_id == draft.id
+            and existing.status == MessageStatus.PENDING_APPROVAL
+        ):
+            raise ValueError("A nudge for this email is already waiting for approval")
+    subject = draft.subject if draft.subject.lower().startswith("re:") else f"Re: {draft.subject}"
+    body = (
+        "Hello,\n\n"
+        f"I am writing to follow up on my earlier email about: {draft.subject}.\n"
+        "Could you please let us know the current status and whether you need anything else from us?\n\n"
+        "Thank you,\nAdvocate (on behalf of the family)"
+    )
+    nudge = DraftEmail(
+        id=str(uuid.uuid4()),
+        goal_id=draft.goal_id,
+        to=draft.to,
+        subject=subject,
+        body=body,
+        summary=(
+            f"Suggested nudge — polite follow-up on \"{draft.subject}\". "
+            "Review before sending."
+        ),
+        kind="nudge",
+        source_draft_id=draft.id,
+    )
+    _drafts[nudge.id] = nudge
+    _log("nudge", f"Follow-up nudge drafted for {draft.to}", draft.subject)
+    return nudge
+
+
+# --- summary + health counts -------------------------------------------------
+def weekly_summary() -> dict:
+    return care.build_weekly_summary(
+        list(_drafts.values()), list(_inbound.values()), list(_tasks.values()), _events
+    )
+
+
+def state_counts() -> dict:
+    return {
+        "drafts": len(_drafts),
+        "pending": sum(1 for d in _drafts.values() if d.status == MessageStatus.PENDING_APPROVAL),
+        "messages": len(_inbound),
+        "blocked": sum(1 for m in _inbound.values() if m.status == MessageStatus.BLOCKED),
+        "events": len(_events),
+        "open_tasks": sum(1 for t in _tasks.values() if not t.done),
+        "contacts": len(_contacts),
+    }

@@ -4,7 +4,7 @@ import { api } from '../api.js'
 // Pending drafts with per-card loading, inline errors, and caregiver editing.
 // A failed approve keeps the card in place — the caregiver must never be
 // uncertain whether an email was sent.
-function DraftCard({ draft, onAction, paused }) {
+function DraftCard({ draft, onAction, paused, notify }) {
   const [actionInFlight, setActionInFlight] = useState(false)
   const [cardError, setCardError] = useState(null)
   const [editing, setEditing] = useState(false)
@@ -13,8 +13,17 @@ function DraftCard({ draft, onAction, paused }) {
   const [editBody, setEditBody] = useState(draft.body)
 
   const suggested =
+    draft.kind === 'follow_up' ||
     (draft.summary || '').includes('SUGGESTED FOLLOW-UP') ||
     (draft.summary || '').includes('Suggested follow-up')
+  const kindLabel =
+    draft.kind === 'appeal'
+      ? 'Appeal letter — review before sending'
+      : draft.kind === 'nudge'
+        ? 'Suggested follow-up nudge — review before sending'
+        : suggested
+          ? 'Suggested by Advocate based on a reply'
+          : null
 
   async function approve() {
     if (actionInFlight) return
@@ -22,6 +31,7 @@ function DraftCard({ draft, onAction, paused }) {
     setCardError(null)
     try {
       await api.approveDraft(draft.id)
+      notify?.('Email approved & sent')
       await onAction()
     } catch (e) {
       const status = e.response?.status
@@ -46,6 +56,7 @@ function DraftCard({ draft, onAction, paused }) {
     setCardError(null)
     try {
       await api.discardDraft(draft.id)
+      notify?.('Draft discarded')
       await onAction()
     } catch (e) {
       setCardError('Could not discard — please try again.')
@@ -68,6 +79,7 @@ function DraftCard({ draft, onAction, paused }) {
         body: editBody,
       })
       setEditing(false)
+      notify?.('Draft changes saved')
       await onAction()
     } catch (e) {
       setCardError(e.response?.data?.detail || 'Could not save your edits. Try again.')
@@ -86,8 +98,8 @@ function DraftCard({ draft, onAction, paused }) {
 
   return (
     <div className={`item-card ${suggested ? 'suggested' : ''}`}>
-      {suggested && (
-        <p className="card-eyebrow">Suggested by Advocate based on a reply</p>
+      {kindLabel && (
+        <p className="card-eyebrow">{kindLabel}</p>
       )}
       <p className="meta-line"><strong>To:</strong> {draft.to}</p>
       <p className="meta-line"><strong>Subject:</strong> {draft.subject}</p>
@@ -169,9 +181,9 @@ function DraftCard({ draft, onAction, paused }) {
   )
 }
 
-export default function DraftApproval({ pendingDrafts, onAction, paused }) {
+export default function DraftApproval({ pendingDrafts, onAction, paused, notify }) {
   return (
-    <section className="section">
+    <section className="section sc-drafts">
       <h2>Pending approval <span className="count">{pendingDrafts.length}</span></h2>
       {pendingDrafts.length === 0 ? (
         <p className="section-empty">
@@ -179,7 +191,7 @@ export default function DraftApproval({ pendingDrafts, onAction, paused }) {
         </p>
       ) : (
         pendingDrafts.map((d) => (
-          <DraftCard key={d.id} draft={d} onAction={onAction} paused={paused} />
+          <DraftCard key={d.id} draft={d} onAction={onAction} paused={paused} notify={notify} />
         ))
       )}
     </section>

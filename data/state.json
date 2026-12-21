@@ -1,0 +1,391 @@
+{
+ "drafts": [
+  {
+   "id": "a0463bcf-9354-459b-b839-f04f0329f598",
+   "goal_id": "2d96f2b3-ade9-4a54-844c-7d02f365bfa9",
+   "to": "pharmacy@shoppersdrugmart.example",
+   "subject": "Prior auth request for metformin refill",
+   "body": "Hello Pharmacy Team,\n\nI am writing on behalf of my father about his metformin HCl ER refill. Your team said it needs prior authorization from his cardiologist. Could you please confirm exactly which form Dr. Chen's office must submit, and how it should be sent to you?\n\nThank you,\nAdvocate (on behalf of the family)",
+   "summary": "Asks the pharmacy to confirm exactly what form Dr. Chen's office must submit for Dad's metformin prior authorization.",
+   "status": "sent",
+   "kind": "email",
+   "source_draft_id": null,
+   "sent_at": "2026-12-21T13:07:10.646462+00:00"
+  },
+  {
+   "id": "276e83eb-f84a-4392-9501-7813fecbd5f5",
+   "goal_id": "2d96f2b3-ade9-4a54-844c-7d02f365bfa9",
+   "to": "office@torontogeneral.example",
+   "subject": "Prior authorization form request — metformin refill",
+   "body": "Hello Dr. Chen's office,\n\nMy father's pharmacy says his metformin HCl ER refill was denied because a prior authorization form is missing from your office. Could you please complete and send the prior authorization form to Shoppers Drug Mart pharmacy?\n\nThank you,\nAdvocate (on behalf of the family)",
+   "summary": "Asks Dr. Chen's office to complete the prior-auth form the pharmacy is missing, referencing the denial letter.",
+   "status": "sent",
+   "kind": "email",
+   "source_draft_id": null,
+   "sent_at": "2026-12-21T13:08:10.646484+00:00"
+  },
+  {
+   "id": "e42a1429-3f5c-4f7b-85d5-824e3f81c205",
+   "goal_id": "2d96f2b3-ade9-4a54-844c-7d02f365bfa9",
+   "to": "pharmacy@shoppersdrugmart.example",
+   "subject": "Follow-up: prior auth status for metformin HCl ER",
+   "body": "Hello Pharmacy Team,\n\nDr. Chen's office has been asked to send the prior authorization form for my father's metformin HCl ER refill. Could you please confirm when the form arrives and when the refill can be released?\n\nThank you,\nAdvocate (on behalf of the family)",
+   "summary": "Suggested follow-up — review before sending: confirms with the pharmacy that Dr. Chen's office sent the prior-auth form and asks when the refill can be released. (Suggested follow-up — review before sending)",
+   "status": "pending_approval",
+   "kind": "follow_up",
+   "source_draft_id": null,
+   "sent_at": null
+  },
+  {
+   "id": "90d607c1-3823-431e-86c1-16f0572300e9",
+   "goal_id": "2d96f2b3-ade9-4a54-844c-7d02f365bfa9",
+   "to": "cardiology@torontogeneral.example",
+   "subject": "Appointment confirmation — cardiology follow-up",
+   "body": "Hello Cardiology Team,\n\nCould you please confirm my father's follow-up appointment next Tuesday, and let us know what paperwork or records he should bring?\n\nThank you,\nAdvocate (on behalf of the family)",
+   "summary": "Confirms Dad's cardiology appointment next Tuesday and asks what to bring.",
+   "status": "pending_approval",
+   "kind": "email",
+   "source_draft_id": null,
+   "sent_at": null
+  },
+  {
+   "id": "312ec3dd-5e44-4018-918f-57c909225b8d",
+   "goal_id": "2d96f2b3-ade9-4a54-844c-7d02f365bfa9",
+   "to": "office@torontogeneral.example",
+   "subject": "Re: Prior authorization form request — metformin refill",
+   "body": "Hello,\n\nI am writing to follow up on my earlier email about: Prior authorization form request — metformin refill.\nCould you please let us know the current status and whether you need anything else from us?\n\nThank you,\nAdvocate (on behalf of the family)",
+   "summary": "Suggested nudge — polite follow-up on \"Prior authorization form request — metformin refill\". Review before sending.",
+   "status": "pending_approval",
+   "kind": "nudge",
+   "source_draft_id": "276e83eb-f84a-4392-9501-7813fecbd5f5",
+   "sent_at": null
+  }
+ ],
+ "inbound": [
+  {
+   "id": "f70a904d-a7e8-4b0b-935d-ac138ace2e4c",
+   "agentboxd_message_id": "demo-reply-insurer",
+   "from_address": "priorauth@medicare-advantage.example",
+   "subject": "Prior authorization request received",
+   "plain_summary": "The insurer confirms they received the prior authorization request. They will mail a decision within 5 business days.",
+   "action_needed": false,
+   "next_step": null,
+   "blocked_reason": null,
+   "status": "sent",
+   "raw_body": null,
+   "created_at": "2026-12-21T13:13:10.646498+00:00"
+  },
+  {
+   "id": "1b09086a-1898-4cfb-9c64-1baa4d7e10e9",
+   "agentboxd_message_id": "demo-reply-pharmacy",
+   "from_address": "pharmacy@shoppersdrugmart.example",
+   "subject": "Re: Prior auth request for metformin refill",
+   "plain_summary": "The pharmacy is waiting on one form from Dr. Chen's office. Once it arrives, they can release the refill.",
+   "action_needed": true,
+   "next_step": "Ask Dr. Chen's office to send the prior-auth form to the pharmacy.",
+   "blocked_reason": null,
+   "status": "sent",
+   "raw_body": null,
+   "created_at": "2026-12-21T13:19:10.646517+00:00"
+  },
+  {
+   "id": "b641ab78-3da3-4ced-ae01-67456d25b5ad",
+   "agentboxd_message_id": "demo-reply-billing",
+   "from_address": "billing@torontogeneral.example",
+   "subject": "Question about the account on file",
+   "plain_summary": "⚠️ Advocate flagged this message for human review. The agent did not auto-process it.",
+   "action_needed": true,
+   "next_step": null,
+   "blocked_reason": null,
+   "status": "needs_human",
+   "raw_body": "Please call our billing office at 555-0142 to confirm the insurance on file.",
+   "created_at": "2026-12-21T13:23:10.646525+00:00"
+  },
+  {
+   "id": "462266d3-5987-4ea0-ab3a-a9677a6a7a76",
+   "agentboxd_message_id": "demo-blocked-injection",
+   "from_address": "replies@insurance-portal.example",
+   "subject": "Re: Prior authorization — action required",
+   "plain_summary": null,
+   "action_needed": false,
+   "next_step": null,
+   "blocked_reason": "ai:injection-risk",
+   "status": "blocked",
+   "raw_body": null,
+   "created_at": "2026-12-21T13:22:10.646532+00:00"
+  },
+  {
+   "id": "62854419-a1d3-4b6b-a3cd-f40eb287b546",
+   "agentboxd_message_id": "demo-reply-urgent",
+   "from_address": "care@torontogeneral.example",
+   "subject": "Urgent — please read",
+   "plain_summary": "⚠️ This may require immediate medical attention. Contact the patient's doctor or call 911 now.",
+   "action_needed": true,
+   "next_step": "Contact the patient's doctor or call 911 now.",
+   "blocked_reason": null,
+   "status": "urgent",
+   "raw_body": "Dad reported chest pain and difficulty breathing this morning. Please seek emergency care immediately.",
+   "created_at": "2026-12-21T13:27:10.646540+00:00"
+  },
+  {
+   "id": "dab66453-5802-4712-af5a-9223f2af31e3",
+   "agentboxd_message_id": "demo-blocked-phishing",
+   "from_address": "member-services@insurance-alert.example",
+   "subject": "URGENT: Verify your father's insurance information",
+   "plain_summary": null,
+   "action_needed": false,
+   "next_step": null,
+   "blocked_reason": "ai:phishing",
+   "status": "blocked",
+   "raw_body": null,
+   "created_at": "2026-12-21T13:29:10.646547+00:00"
+  }
+ ],
+ "processed_ids": [
+  "demo-blocked-injection",
+  "demo-blocked-phishing",
+  "demo-reply-billing",
+  "demo-reply-insurer",
+  "demo-reply-pharmacy",
+  "demo-reply-urgent"
+ ],
+ "events": [
+  {
+   "id": "4fe12c28-d752-498a-8da7-2a719e635fb0",
+   "kind": "goal",
+   "title": "New goal received",
+   "detail": "Dad's pharmacy says the metformin refill needs a prior auth from his cardiologist. Can you handle this?",
+   "created_at": "2026-12-21T13:03:10.646606+00:00",
+   "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+   "hash": "c9afa02e7238e2200e1c077620ba18a051572f590eb55694ed7f90f67f241253"
+  },
+  {
+   "id": "316528c4-e201-4b30-a548-e8b5d64157fb",
+   "kind": "draft",
+   "title": "Draft created for pharmacy@shoppersdrugmart.example",
+   "detail": "Prior auth request for metformin refill",
+   "created_at": "2026-12-21T13:04:10.647357+00:00",
+   "prev_hash": "c9afa02e7238e2200e1c077620ba18a051572f590eb55694ed7f90f67f241253",
+   "hash": "a0f83d2e56573a03db93f3a1376e705437cffeaf9b8ff4b020d72c2ea32bac98"
+  },
+  {
+   "id": "bed4e234-7ec7-4c13-a550-fd5269497a4e",
+   "kind": "draft",
+   "title": "Draft created for office@torontogeneral.example",
+   "detail": "Prior authorization form request — metformin refill",
+   "created_at": "2026-12-21T13:04:10.648127+00:00",
+   "prev_hash": "a0f83d2e56573a03db93f3a1376e705437cffeaf9b8ff4b020d72c2ea32bac98",
+   "hash": "50e53ba6050452c8de6829d682bcbeae1adf00c58cd2a37fab0020769078acb0"
+  },
+  {
+   "id": "e3891afc-4b7a-4084-9377-47d07dc9970b",
+   "kind": "approval",
+   "title": "Email approved & sent to pharmacy@shoppersdrugmart.example",
+   "detail": "Prior auth request for metformin refill",
+   "created_at": "2026-12-21T13:07:10.648875+00:00",
+   "prev_hash": "50e53ba6050452c8de6829d682bcbeae1adf00c58cd2a37fab0020769078acb0",
+   "hash": "ed19a836bab2ec6ab640fad2af9edf4bfe5496733c2f55460d9ad22cf83ec728"
+  },
+  {
+   "id": "69c2d512-6a57-4bc7-9d87-f22846c9ee3d",
+   "kind": "approval",
+   "title": "Email approved & sent to office@torontogeneral.example",
+   "detail": "Prior authorization form request — metformin refill",
+   "created_at": "2026-12-21T13:08:10.649559+00:00",
+   "prev_hash": "ed19a836bab2ec6ab640fad2af9edf4bfe5496733c2f55460d9ad22cf83ec728",
+   "hash": "0ba93665f4a316b8b8795e1c1b01bc0e45a84433664829f80513900368ae677c"
+  },
+  {
+   "id": "faf0bcb8-e837-4500-acc1-765c6ca133af",
+   "kind": "reply",
+   "title": "Reply translated to plain English",
+   "detail": "From priorauth@medicare-advantage.example",
+   "created_at": "2026-12-21T13:13:10.650327+00:00",
+   "prev_hash": "0ba93665f4a316b8b8795e1c1b01bc0e45a84433664829f80513900368ae677c",
+   "hash": "08b48a842615ed9c5fe8c1cb47d4d261b29948962b13764e006121c9805c945e"
+  },
+  {
+   "id": "4890fed7-6185-44d7-ad95-a0636c89d38f",
+   "kind": "reply",
+   "title": "Reply translated to plain English — action needed",
+   "detail": "From pharmacy@shoppersdrugmart.example",
+   "created_at": "2026-12-21T13:19:10.651032+00:00",
+   "prev_hash": "08b48a842615ed9c5fe8c1cb47d4d261b29948962b13764e006121c9805c945e",
+   "hash": "3c4dfdaee1d23865339389ffc62f25689b2f82f1f39600061f862c855fc25593"
+  },
+  {
+   "id": "4c446a4b-38d6-4cf8-83b3-86b9deceb6eb",
+   "kind": "draft",
+   "title": "Suggested follow-up draft created",
+   "detail": "Follow-up: prior auth status for metformin HCl ER",
+   "created_at": "2026-12-21T13:20:10.651838+00:00",
+   "prev_hash": "3c4dfdaee1d23865339389ffc62f25689b2f82f1f39600061f862c855fc25593",
+   "hash": "4cec9fc72d6d2a363ec6d316e3e3edcae2a004b68387884fdf647b24e715f4fb"
+  },
+  {
+   "id": "dafa2fa0-dd23-48f8-94d3-ae44eeadde98",
+   "kind": "blocked",
+   "title": "Blocked: ai:injection-risk",
+   "detail": "From replies@insurance-portal.example. Content withheld.",
+   "created_at": "2026-12-21T13:22:10.652494+00:00",
+   "prev_hash": "4cec9fc72d6d2a363ec6d316e3e3edcae2a004b68387884fdf647b24e715f4fb",
+   "hash": "d79ac13eff9dd5d8d9382ba69e1795fa99e2ec00c947a2f1964b619ca94ea99f"
+  },
+  {
+   "id": "5909a584-b575-4891-9e67-9e30cac19ff3",
+   "kind": "security",
+   "title": "Message held for human review",
+   "detail": "From billing@torontogeneral.example",
+   "created_at": "2026-12-21T13:23:10.653088+00:00",
+   "prev_hash": "d79ac13eff9dd5d8d9382ba69e1795fa99e2ec00c947a2f1964b619ca94ea99f",
+   "hash": "e36f049d1cb35b02fa13a8ab6298c544f2130983674b3dc7634a4371b4effcfa"
+  },
+  {
+   "id": "6c81ea8c-d44f-4bcb-b8ce-1e0a890fff76",
+   "kind": "draft",
+   "title": "Draft created for cardiology@torontogeneral.example",
+   "detail": "Appointment confirmation — cardiology follow-up",
+   "created_at": "2026-12-21T13:25:10.653753+00:00",
+   "prev_hash": "e36f049d1cb35b02fa13a8ab6298c544f2130983674b3dc7634a4371b4effcfa",
+   "hash": "27b2e5d7b6ecf272783a563290a2077f8bd40958f54b9bf0972edc2f2c30ff11"
+  },
+  {
+   "id": "566f3c84-4f1b-490e-a19f-e8db97f7f75a",
+   "kind": "urgent",
+   "title": "Urgent medical alert",
+   "detail": "From care@torontogeneral.example: Urgent — please read",
+   "created_at": "2026-12-21T13:27:10.654507+00:00",
+   "prev_hash": "27b2e5d7b6ecf272783a563290a2077f8bd40958f54b9bf0972edc2f2c30ff11",
+   "hash": "ecf99f7c7a2acbf8e584767622df365bd40d7fbb8dc1ed0677024a2d0207c330"
+  },
+  {
+   "id": "69906367-2045-4ace-9b80-dcee8e926358",
+   "kind": "blocked",
+   "title": "Blocked: ai:phishing",
+   "detail": "From member-services@insurance-alert.example. Content withheld.",
+   "created_at": "2026-12-21T13:29:10.655106+00:00",
+   "prev_hash": "ecf99f7c7a2acbf8e584767622df365bd40d7fbb8dc1ed0677024a2d0207c330",
+   "hash": "2586f9ac02f76e9c033e41bc7ba36a06994233ac2642d000f8197933997c06ba"
+  },
+  {
+   "id": "ad7d6a68-3f2a-40f1-83d1-a572449dedd5",
+   "kind": "task",
+   "title": "Task added from action-needed reply",
+   "detail": "Ask Dr. Chen's office to send the prior-auth form to the pharmacy.",
+   "created_at": "2026-12-21T13:19:10.655856+00:00",
+   "prev_hash": "2586f9ac02f76e9c033e41bc7ba36a06994233ac2642d000f8197933997c06ba",
+   "hash": "a130be015d8de65ebc29aa5f27943dd97c17e8cd20dc6b680ea308b089025935"
+  },
+  {
+   "id": "79b97dbd-1838-4a2c-8fa3-0fb69778fa77",
+   "kind": "task",
+   "title": "Task added for appointment follow-up",
+   "detail": "Confirm Tuesday's cardiology appointment and ask what to bring.",
+   "created_at": "2026-12-21T13:25:10.658057+00:00",
+   "prev_hash": "a130be015d8de65ebc29aa5f27943dd97c17e8cd20dc6b680ea308b089025935",
+   "hash": "de23d0e1f36b403e8defb2f842b133922c1dbea4202354356e6647c31fab69ab"
+  },
+  {
+   "id": "b3ae11db-3f2c-467d-8c63-13571c5bac52",
+   "kind": "decode",
+   "title": "Denial letter explained in plain English",
+   "detail": "This letter says the insurer denied a request for coverage. It gives a reason and usually a deadline to appeal. This is ",
+   "created_at": "2026-12-21T13:34:54.681792+00:00",
+   "prev_hash": "de23d0e1f36b403e8defb2f842b133922c1dbea4202354356e6647c31fab69ab",
+   "hash": "4efb32463d09af0b10c8b0e66650ef33478a7d5436a5bd675f90005cdecb0028"
+  },
+  {
+   "id": "4dcf26b1-3dcc-4d12-9bef-24c976a55001",
+   "kind": "task",
+   "title": "Task completed",
+   "detail": "Ask Dr. Chen's office to send the prior-auth form to the pharmacy.",
+   "created_at": "2026-12-21T13:34:55.597739+00:00",
+   "prev_hash": "4efb32463d09af0b10c8b0e66650ef33478a7d5436a5bd675f90005cdecb0028",
+   "hash": "9545ea790210aded0b70157572a71f24dbfc99be8bb17b4736531511589dac65"
+  },
+  {
+   "id": "d4ed4ba4-b3b9-4952-bcac-b81e73512070",
+   "kind": "nudge",
+   "title": "Follow-up nudge drafted for office@torontogeneral.example",
+   "detail": "Prior authorization form request — metformin refill",
+   "created_at": "2026-12-21T13:34:56.808665+00:00",
+   "prev_hash": "9545ea790210aded0b70157572a71f24dbfc99be8bb17b4736531511589dac65",
+   "hash": "6c951210d27e20b7b096d214a1bed71258d8da286088564bda8d506ccace2dc8"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "8db84641-89ef-4aec-843e-e3b980f7b562",
+   "title": "Ask Dr. Chen's office to send the prior-auth form to the pharmacy.",
+   "detail": "From pharmacy reply — action needed.",
+   "source_message_id": null,
+   "done": true,
+   "created_at": "2026-12-21T13:19:10.646585+00:00",
+   "completed_at": "2026-12-21T13:34:55.597701+00:00"
+  },
+  {
+   "id": "c342ddfa-c604-4d29-b3b6-191692186adb",
+   "title": "Confirm Tuesday's cardiology appointment and ask what to bring.",
+   "detail": "Added for the appointment confirmation draft.",
+   "source_message_id": null,
+   "done": false,
+   "created_at": "2026-12-21T13:25:10.646595+00:00",
+   "completed_at": null
+  },
+  {
+   "id": "d14ff645-e447-4147-a369-df670af5ab7f",
+   "title": "Send the prior-auth request to the pharmacy.",
+   "detail": "Approved and sent.",
+   "source_message_id": null,
+   "done": true,
+   "created_at": "2026-12-21T13:06:10.646600+00:00",
+   "completed_at": "2026-12-21T13:07:10.646601+00:00"
+  }
+ ],
+ "profile": {
+  "patient_name": "Robert (Dad)",
+  "plan": "Medicare Advantage",
+  "doctor": "Dr. Chen — Toronto General Cardiology",
+  "pharmacy": "Shoppers Drug Mart Pharmacy",
+  "medications": [
+   "Metformin HCl ER",
+   "Atorvastatin"
+  ],
+  "notes": "Lives alone. Prefers phone calls after 5 PM.",
+  "updated_at": "2026-12-21T12:33:10.646551+00:00"
+ },
+ "contacts": [
+  {
+   "id": "contact-pharmacy",
+   "name": "Shoppers Pharmacy",
+   "role": "pharmacy",
+   "address": "pharmacy@shoppersdrugmart.example",
+   "phone": "",
+   "created_at": "2026-12-21T12:03:10.646565+00:00"
+  },
+  {
+   "id": "contact-doctor",
+   "name": "Dr. Chen's office",
+   "role": "doctor",
+   "address": "office@torontogeneral.example",
+   "phone": "",
+   "created_at": "2026-12-21T12:03:10.646572+00:00"
+  },
+  {
+   "id": "contact-insurer",
+   "name": "Medicare Advantage prior auth",
+   "role": "insurer",
+   "address": "priorauth@medicare-advantage.example",
+   "phone": "",
+   "created_at": "2026-12-21T12:03:10.646575+00:00"
+  },
+  {
+   "id": "contact-billing",
+   "name": "Hospital billing",
+   "role": "billing",
+   "address": "billing@torontogeneral.example",
+   "phone": "",
+   "created_at": "2026-12-21T12:03:10.646579+00:00"
+  }
+ ]
+}

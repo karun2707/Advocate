@@ -28,7 +28,10 @@ from pydantic import BaseModel
 
 from . import agent, agentboxd_client
 
-app = FastAPI(title="Advocate")
+APP_VERSION = "1.2.0"
+_STARTED_AT: float | None = None
+
+app = FastAPI(title="Advocate", version=APP_VERSION)
 
 app.add_middleware(
     CORSMiddleware,
@@ -55,10 +58,14 @@ def _poll_loop():
 
 @app.on_event("startup")
 def startup():
+    global _STARTED_AT
+    _STARTED_AT = time.time()
     # Fail to start if the inbox can't be established — a backend without a
     # working inbox is not Advocate.
     inbox = agentboxd_client.get_or_create_inbox()
     agent.set_inbox(inbox["id"], inbox.get("address"))
+    # Load the saved care record if persistence is enabled (STATE_FILE).
+    agent.restore_state()
     # Optional: auto-register the webhook when PUBLIC_URL is set (live mode).
     public_url = os.getenv("PUBLIC_URL", "").strip().rstrip("/")
     if public_url and not agentboxd_client._demo():
@@ -73,7 +80,14 @@ def startup():
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "inbox_address": agent.INBOX_ADDRESS}
+    return {
+        "status": "ok",
+        "version": APP_VERSION,
+        "inbox_address": agent.INBOX_ADDRESS,
+        "demo_mode": agentboxd_client._demo(),
+        "uptime_seconds": round(time.time() - _STARTED_AT, 1) if _STARTED_AT else 0,
+        "counts": agent.state_counts(),
+    }
 
 
 def _demo_tools_enabled() -> bool:
@@ -88,16 +102,62 @@ def _demo_tools_enabled() -> bool:
 @app.get("/api/config")
 def config():
     return {
+        "version": APP_VERSION,
         "inbox_address": agent.INBOX_ADDRESS,
         "demo_mode": agentboxd_client._demo(),
         "demo_tools": _demo_tools_enabled(),
         "llm_provider": os.getenv("LLM_PROVIDER", "claude").lower(),
+        "features": [
+            "templates", "appeals", "denial_decoder", "tasks", "profile",
+            "contacts", "nudges", "audit_chain", "summary", "persistence",
+        ],
     }
 
 
 class GoalRequest(BaseModel):
     description: str
     patient_context: str = ""
+    goal_type: str = "auto"
+
+
+class AppealRequest(BaseModel):
+    service: str
+    denial_reason: str
+    insurer: str = ""
+    reference: str = ""
+    deadline: str = ""
+    patient_name: str = ""
+
+
+class DenialRequest(BaseModel):
+    text: str
+
+
+class TaskCreateRequest(BaseModel):
+    title: str
+    detail: str = ""
+    source_message_id: str | None = None
+
+
+class TaskUpdateRequest(BaseModel):
+    done: bool | None = None
+    title: str | None = None
+
+
+class CareProfileRequest(BaseModel):
+    patient_name: str | None = None
+    plan: str | None = None
+    doctor: str | None = None
+    pharmacy: str | None = None
+    medications: list[str] | str | None = None
+    notes: str | None = None
+
+
+class ContactRequest(BaseModel):
+    name: str
+    role: str = "other"
+    address: str
+    phone: str = ""
 
 
 class DraftEditRequest(BaseModel):
@@ -106,13 +166,134 @@ class DraftEditRequest(BaseModel):
     summary: str | None = None
 
 
+@app.get("/api/goals/templates")
+def goal_templates():
+    return {"templates": agent.get_goal_templates()}
+
+
 @app.post("/api/goals")
 def create_goal(req: GoalRequest):
     try:
-        drafts = agent.process_goal(req.description, req.patient_context)
+        drafts = agent.process_goal(req.description, req.patient_context, req.goal_type)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return {"drafts": [d.model_dump() for d in drafts]}
+
+
+@app.post("/api/appeals")
+def create_appeal(req: AppealRequest):
+    try:
+        draft = agent.draft_appeal(
+            service=req.service,
+            denial_reason=req.denial_reason,
+            insurer=req.insurer,
+            reference=req.reference,
+            deadline=req.deadline,
+            patient_name=req.patient_name,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return draft.model_dump()
+
+
+@app.post("/api/denials/explain")
+def explain_denial(req: DenialRequest):
+    try:
+        return agent.explain_denial(req.text)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/activity/verify")
+def verify_activity():
+    return agent.verify_activity()
+
+
+@app.get("/api/tasks")
+def list_tasks():
+    return {"tasks": [t.model_dump() for t in agent.get_tasks()]}
+
+
+@app.post("/api/tasks")
+def create_task(req: TaskCreateRequest):
+    try:
+        task = agent.create_task(req.title, req.detail, req.source_message_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return task.model_dump()
+
+
+@app.patch("/api/tasks/{task_id}")
+def update_task(task_id: str, req: TaskUpdateRequest):
+    try:
+        task = agent.update_task(task_id, done=req.done, title=req.title)
+    except ValueError as e:
+        if "not found" in str(e).lower():
+            raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    return task.model_dump()
+
+
+@app.delete("/api/tasks/{task_id}")
+def delete_task(task_id: str):
+    try:
+        agent.delete_task(task_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return {"deleted": task_id}
+
+
+@app.get("/api/profile")
+def get_profile():
+    return agent.get_profile().model_dump()
+
+
+@app.put("/api/profile")
+def update_profile(req: CareProfileRequest):
+    try:
+        profile = agent.update_profile(req.model_dump(exclude_none=True))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return profile.model_dump()
+
+
+@app.get("/api/contacts")
+def list_contacts():
+    return {"contacts": [c.model_dump() for c in agent.get_contacts()]}
+
+
+@app.post("/api/contacts")
+def create_contact(req: ContactRequest):
+    try:
+        contact = agent.add_contact(req.name, req.role, req.address, req.phone)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return contact.model_dump()
+
+
+@app.delete("/api/contacts/{contact_id}")
+def delete_contact(contact_id: str):
+    try:
+        agent.delete_contact(contact_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Contact not found")
+    return {"deleted": contact_id}
+
+
+@app.post("/api/drafts/{draft_id}/nudge")
+def nudge_draft(draft_id: str):
+    try:
+        draft = agent.nudge_draft(draft_id)
+    except ValueError as e:
+        if "not found" in str(e).lower():
+            raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
+    return draft.model_dump()
+
+
+@app.get("/api/summary")
+def summary():
+    return agent.weekly_summary()
 
 
 @app.get("/api/drafts")

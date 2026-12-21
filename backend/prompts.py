@@ -54,6 +54,7 @@ DRAFT_EMAIL_PROMPT = """You are drafting an administrative healthcare email on b
 
 Caregiver goal: {goal}
 Patient context: {patient_context}
+Request type: {goal_type}
 
 Draft ONE administrative email to the most appropriate recipient (pharmacy,
 insurer, or provider office) for: prior authorization requests or appeals,
@@ -96,5 +97,46 @@ adverse reaction, or any clinical emergency, respond with ONLY:
   "urgent": true,
   "escalation_message": "⚠️ This may require immediate medical attention. Contact the patient's doctor or call 911 now.",
   "raw_content": "verbatim excerpt that triggered urgency"
+}}
+"""
+
+APPEAL_LETTER_PROMPT = """Draft a formal insurance appeal letter on behalf of a caregiver.
+Use calm, factual, administrative language. Do not give medical advice.
+
+Patient: {patient}
+Insurer: {insurer}
+Service or medication: {service}
+Denial reason: {denial_reason}
+Reference number: {reference}
+Appeal deadline: {deadline}
+
+Request a written reconsideration. Ask the insurer to confirm what documents
+they need from the patient's doctor. Stay factual and polite.
+
+Respond with ONLY a JSON object, no other text:
+{{
+  "summary": "one sentence, plain English: what this appeal asks for",
+  "to": "appeals email address for the insurer",
+  "subject": "email subject line with the reference number if known",
+  "body": "full formal appeal letter text"
+}}
+
+If a required detail is missing, respond with ONLY:
+{{"uncertain": true, "question": "your specific question for the caregiver"}}
+"""
+
+EXPLAIN_DENIAL_PROMPT = """Explain this insurance denial letter in plain English for a caregiver.
+Report only what the letter says. Do not diagnose, interpret symptoms, or
+give medical or legal advice.
+
+Denial letter:
+{text}
+
+Respond with ONLY a JSON object, no other text:
+{{
+  "plain_summary": "two or three plain-English sentences explaining the denial",
+  "terms": [{{"term": "insurance term from the letter", "meaning": "plain-English meaning"}}],
+  "next_steps": ["short practical administrative step", "..."],
+  "appeal_likely": true
 }}
 """

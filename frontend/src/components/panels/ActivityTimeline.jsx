@@ -14,22 +14,33 @@ function formatTime(iso) {
     : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
-// Append-only audit trail: every draft, approval, reply, alert, and block.
-export default function ActivityTimeline({ events }) {
+// Hash-chained audit trail: every draft, edit, approval, reply, alert, task,
+// and block. Each event carries the previous event's hash, so edits are visible.
+export default function ActivityTimeline({ events, verification }) {
   const sorted = [...(events || [])].sort((a, b) =>
     (b.created_at || '').localeCompare(a.created_at || '')
   )
   return (
     <section className="section">
-      <h2>Activity timeline <span className="count">{sorted.length}</span></h2>
+      <h2>
+        Activity timeline <span className="count">{sorted.length}</span>
+        {verification && (
+          <span
+            className={`badge ${verification.valid ? 'badge-green' : 'badge-red'}`}
+            title="Each event is sealed with a SHA-256 hash of the previous event"
+          >
+            {verification.valid ? 'Chain verified' : 'Chain broken'}
+          </span>
+        )}
+      </h2>
       <p className="section-note">
-        An auditable record of everything Advocate did — and everything it refused to do.
+        An auditable record of everything Advocate did — sealed in a hash chain so edits are visible.
       </p>
       {sorted.length === 0 ? (
         <p className="section-empty">No activity yet.</p>
       ) : (
         <ol className="timeline">
-          {sorted.slice(0, 40).map((ev) => (
+          {sorted.slice(0, 60).map((ev) => (
             <li key={ev.id} className="timeline-item">
               <span className={`timeline-dot ${ev.kind || ''}`} />
               <div className="timeline-body">

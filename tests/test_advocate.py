@@ -14,6 +14,7 @@ os.environ["LLM_PROVIDER"] = "demo"
 os.environ["AGENTBOXD_API_KEY"] = ""
 os.environ["WEBHOOK_SECRET"] = ""
 os.environ["DEMO_TOOLS"] = "1"
+os.environ["STATE_FILE"] = "off"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -223,7 +224,9 @@ def test_demo_seed_and_care_log_export(client):
     assert "== PENDING APPROVAL ==" in text
     assert "== BLOCKED (CONTENT WITHHELD) ==" in text
     assert "Content withheld — agent never saw this." in text
-    assert "== ACTIVITY TIMELINE ==" in text
+    assert "== ACTIVITY TIMELINE (HASH-CHAINED) ==" in text
+    assert "== TO-DO LIST ==" in text
+    assert "== CARE PROFILE ==" in text
     assert "Next step:" in text
     # blocked messages never contribute a body to the export
     for m in inbox:
