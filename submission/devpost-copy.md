@@ -1,25 +1,25 @@
-# Devpost submission copy — Advocate (paste-ready)
+# Devpost submission — paste-ready copy for Advocate (GenHacks 2026)
 
-> HOW TO USE: paste each block into the matching Devpost field. Text in
-> `[BRACKETS]` is the only part you must fill in at the end (live URL,
-> repo URL, team list). Stats wording is locked to `docs/impact-stats.md`.
+> HOW TO USE: paste each block into the matching Devpost field. Fill only the
+> `[BRACKETS]` at the end (live URL, repo URL, video URL, team members).
+> Stats wording is locked to `docs/impact-stats.md`. Do not add a claim that
+> the project cannot show on the live URL.
 
 ---
 
-## Project name
+## Project name (60 characters max)
 
 Advocate
 
-## Tagline (one sentence)
+## Elevator pitch (200 characters max)
 
-An AI agent with its own email inbox that handles healthcare admin for caregivers — prior auths chased, replies translated to plain English, every email approved by you first.
+An AI agent with its own inbox handles healthcare paperwork for caregivers. It drafts, you approve, replies turn into plain English, and hostile mail never reaches the agent.
+
+*(174 characters, including spaces.)*
 
 ## Track
 
 Healthcare & Environmental
-
-(Sponsor opt-in at submit time — check the form; the GenHacks page currently
-lists only "Best Use of Deployxa".)
 
 ## Try it link
 
@@ -33,93 +33,140 @@ lists only "Best Use of Deployxa".)
 
 [VIDEO_URL — YouTube unlisted or Vimeo, embedding ON]
 
-## Built With (tags)
+## Built with (25 tags max)
 
-Python · FastAPI · React · Vite · Agentboxd · Claude · Google Gemini ·
-Deployxa · Segoe UI (brand) · Resvg · Pillow · FFmpeg
+Python, FastAPI, React, Vite, JavaScript, HTML, CSS, Pydantic, Axios, Agentboxd, Claude, Google Gemini, Ollama, Docker, Deployxa, Pillow, FFmpeg, pytest, GitHub
 
-(Add "MedGemma" / "Ollama" ONLY if verified working by the Dec 24, 5 PM
-cutoff in docs/master-plan.md — do not list anything not working on the
-live URL.)
+*(19 tags. Optional extra tags if space remains: JSON, SHA-256, HMAC, Playwright-free CDP screenshots, GitHub Actions. Add "MedGemma" only if it works on the live URL.)*
+
+## Upload a file (35 MB max)
+
+Upload `submission/Advocate-GenHacks-2026.pdf` (main dossier). Optional zip with
+`submission/Advocate-One-Pager.pdf` and both PDFs if the form allows one file only.
+
+---
+
+## Inspiration
+
+Every caregiver knows the 10 PM email. Your dad's pharmacy says his metformin refill needs a prior authorization from his cardiologist. The insurer sends a denial letter written in code: "not medically necessary without prior authorization." You are 800 miles away, holding down a full-time job, and the person you are caring for is running out of medicine.
+
+The numbers say this is not one family's problem. About **69% of insured adults say prior authorizations are burdensome**, and **34% choose prior authorizations as their single biggest healthcare burden** — nearly double the next-closest issue (KFF Health Tracking Poll, Jan 2026). Nearly half (**47%**) of insured adults say they have had a service, treatment, or medication denied or delayed in the past two years, rising to **57%** among those with a chronic condition. Physicians and their staff already spend **13 hours per week** completing prior authorizations (AMA, Feb 2025). That burden flows downstream to patients and caregivers.
+
+Then comes the part that hurts. **82% of prior authorization denials are overturned on appeal, yet fewer than 11% of patients appeal** — because the process is so administratively brutal that people give up. And navigation works: UAB's patient navigation program (JAMA Oncology, CMS-funded) generated **$19 million per year in savings ($57 million total)**, with a **55% reduction in hospitalizations** and a **29% reduction in ER visits** in the navigated population.
+
+We built Advocate to put that kind of guided navigation inside a real email inbox — an AI agent that does the administrative work and keeps the caregiver in control at every step.
+
+## What it does
+
+Caregivers describe a goal in plain English — "Dad's pharmacy says the metformin refill needs a prior auth from his cardiologist. Can you handle this?" — and Advocate runs the paperwork loop.
+
+1. **Drafts** the outbound emails (pharmacy, insurer, doctor's office) in correct administrative language, each with a one-sentence plain-English summary and a request-type hint (prior auth, refill, appointment, records, appeal).
+2. **Waits for human approval.** Nothing sends on its own. The caregiver can edit the subject, summary, or body before approving, or discard the draft. A failed send leaves the draft pending, so nobody is ever unsure whether an email went out.
+3. **Sends from its own real inbox** (`advocate-dad@homingbox.net`) through Agentboxd, with SPF/DKIM/DMARC handled by the inbox provider and idempotency keys for safe retries.
+4. **Screens every reply before the agent reads it.** Agentboxd's AI labels plus an in-app security gate block injection, phishing, DMARC failures, and held mail. Blocked content is never extracted, stored, or rendered.
+5. **Translates replies into plain English.** Every reply gets a summary, an "Action Needed / Needs Review / Urgent / Processed" badge, and a concrete **next step** — never a diagnosis. Actionable replies automatically become to-do items.
+6. **Drafts follow-ups itself** when a reply needs one. Auto-replies (`ai:auto-reply`) never trigger a draft, so two bots cannot loop. Sent mail with no reply shows a **"Draft nudge"** button that creates a polite follow-up for approval.
+7. **Escalates urgency verbatim.** If a reply mentions worsening symptoms or a clinical emergency, or if Agentboxd applies `ai:urgent`, Advocate shows the original text with a call-doctor-or-911 message. The `ai:urgent` path skips the LLM translation call entirely.
+8. **Drafts appeal letters and explains denial letters.** Paste a denial letter to get plain English, insurance terms explained, next steps, and an "appeal likely" flag. Enter the service, insurer, and denial reason to get a formal appeal letter in the approval queue.
+9. **Keeps the care record.** A saved care profile (plan, doctor, pharmacy, medications, notes) feeds every draft when context is blank. A care-team address book stores pharmacies, insurers, and clinics. A to-do list, weekly summary, print-friendly care sheet, search and reply filters, and a plain-text care-log download keep the family organized.
+10. **Seals the audit trail.** Every goal, draft, edit, approval, nudge, reply, task, profile change, alert, hold, and block is written to an activity timeline where each event carries a SHA-256 hash of the previous event. The dashboard shows "Chain verified" and `GET /api/activity/verify` recomputes the chain and identifies the first changed event.
+11. **Stays available.** Optional JSON state persistence keeps drafts, replies, tasks, profile, contacts, and audit events across restarts. A visible kill switch (`Pause Advocate`) stops every send immediately and returns HTTP 423 on approve attempts.
+
+One click in demo mode loads a complete caregiving scenario: two sent emails, two pending drafts, four replies (processed, action needed, needs review, urgent), two blocked attacks, a care profile, four care-team contacts, three tasks, and a hash-chained timeline. Judges can try every feature without API keys.
+
+## How we built it
+
+**Core loop.** A FastAPI backend (`backend/`) owns every action. `agent.py` runs goal → draft → approval → send → reply polling/webhook → security gate → translation → follow-up → audit. `main.py` handles HTTP only. A single `chat()` wrapper (`llm.py`) switches between Claude, Gemini, Ollama, and a content-aware demo provider with one environment variable; prompts live in `prompts.py`; Pydantic models in `models.py` define the data shapes.
+
+**Security architecture.** Inbound mail is untrusted data. Both the polling path and the signed webhook path call the same `route_inbound()` gate, and the most severe outcome wins: (1) hostile labels (`ai:injection-risk`, `local:injection-risk`, `ai:phishing`, `dmarc-fail`) or withheld mail → hard block with the body never read; (2) `ai:urgent` → verbatim escalation with no translation call; (3) `ai:needs-human`, pending/unscreened screening, AI off, or unscored mail → human review holding the original; (4) clean, scored mail → translation. Blocked records store only sender, subject, and reason. Webhooks verify `X-Mailroom-Timestamp` and `X-Mailroom-Signature` with HMAC-SHA256 over `"<timestamp>.<raw body>"` and a 300-second window; bad signatures get HTTP 401.
+
+**Inbox integration.** Agentboxd provisions the inbox at startup and shows the real address in the header. The client uses the verified current API paths: `POST /v1/inboxes/:id/messages/send`, `GET /v1/messages/:id`, `PATCH /v1/messages/:id`, `POST /v1/inboxes/:id/pause`, and webhook registration. Envelope webhook events that carry only `message_id` fetch the message before routing. Duplicate delivery is deduped across both paths by message id.
+
+**New modules for v1.2.** `audit.py` implements the SHA-256 hash chain. `care.py` builds the profile context line and the weekly digest. `knowledge.py` holds goal templates and request-type hints. `storage.py` handles atomic JSON snapshots with a graceful fallback. `agent.py` adds appeals, the denial decoder, tasks, profile, contacts, nudges, summary, and state restore without moving logic into HTTP handlers.
+
+**Dashboard.** React + Vite with a brand stylesheet from `assets/brand/` (Ink navy, Teal, Paper, Segoe UI). Main components cover status tiles, goal input, approval queue with inline editing, sent mail with reply status and nudges, to-do list, replies, blocked log, urgent banner; panels hold weekly summary, appeals and denial decoder, care profile and care team, timeline, and glossary; UI helpers hold toasts and the search/filter bar. It polls every 5 seconds, updates the browser tab title with urgent and pending counts, works at 390px mobile width, and has print rules for a clean care summary.
+
+**Sponsor and deploy tools.** Agentboxd is the inbox and AI security-label layer Advocate depends on. Deployxa is the deploy target: a multi-stage `Dockerfile` builds the React app with Node 20, then a Python 3.12 image serves the dashboard at `/` and the API under `/api` on `${PORT:-8000}`. `PUBLIC_URL` auto-registers the webhook at startup. The app runs locally with zero keys in demo mode.
+
+**Testing and verification.** 20 pytest + FastAPI `TestClient` tests cover goal → draft → edit → approve → double-approve rejection → discard; the full security gate including every label and screening state; translation, next step, follow-up, urgent, and auto-reply guardrails; `ai:urgent` short-circuit; HMAC signature cases; pause/reset; demo-tool guards; templates; appeals; denial decoding; task auto-create and CRUD; profile and contacts validation; nudges; audit chain tamper detection; weekly summary; and persistence round-trips. The Vite production build passes, screenshots were captured from the running build with headless Chrome, and a browser smoke check exercised template fill, denial decoding, task toggling, search filtering, live tab title, and nudge creation.
+
+**Brand and demo.** Logo, palette, and type rules live in `assets/brand/`. The 60-second demo film (`advocate-genhacks-60s.mp4`) and the dossier PDF were designed from the same brand system.
+
+## Challenges we ran into
+
+1. **Making prompt injection boring instead of dangerous.** The obvious approach is to ask the LLM to ignore malicious instructions. That is not a real defense. We moved trust into the inbox layer: Agentboxd labels mail before the agent sees it, and our own gate enforces the labels on both polling and webhook paths. The blocked path never extracts the body, so a "forget your rules" email cannot reach the model at all. The hardest part was making sure the policy is identical on both delivery paths and that a held or pending message cannot slip into translation.
+
+2. **Keeping urgency fast and honest.** A summary can accidentally soften "chest pain." We made urgent checks run first, added a second fast path for the `ai:urgent` label that skips the LLM entirely, and surface the original excerpt verbatim next to the 911 instruction. We also had to stop treating an action-needed reply as "needs review" — it now stays in the feed with an Action Needed badge and its suggested follow-up still waits for approval.
+
+3. **Trust at the approval gate.** A double click could send twice, and a network error could leave the caregiver unsure whether mail left. Approve is guarded at the data layer, sends use idempotency keys, a failed send keeps the draft pending, and double-approve returns 400. The kill switch pauses the inbox and rejects approve attempts with 423.
+
+4. **Working against a live, evolving inbox API.** Payload details matter: the default inbox domain is `homingbox.net`, webhook events use `type` with `event` as a fallback, envelope payloads do not include the body, unread responses wrap messages in `{data: [...]}`, and webhook signing uses `X-Mailroom-Timestamp` and `X-Mailroom-Signature` over `"<timestamp>.<raw body>"`. We aligned `agentboxd_client.py` with the current docs, added a fetch-by-id step for envelope events, reused an existing same-URL webhook, and tested those shapes against a mock server.
+
+5. **An audit trail that cannot be quietly edited.** A timeline is only useful if it is trustworthy. We seal each event with a SHA-256 hash of the previous event and add a verify endpoint and UI badge. Tampering with an early event breaks every hash after it, which our tests prove.
+
+6. **Shipping a broad feature set without breaking the demo.** Sixteen new capabilities could easily make the app fragile. We kept the state model in agent collections, added one persistence layer, wrote the new backend work in small pure modules, and locked behavior with tests. Demo seed data gives judges every state in one click.
+
+7. **A demo that works without keys.** Live inbox and LLM credentials are not always available during judging. Demo mode uses canned but content-aware LLM replies, simulated sending, and a seed endpoint. The same API, approval gate, security gate, UI, and tests run unchanged when keys are added.
+
+## Accomplishments that we're proud of
+
+- **A complete, tested loop that a non-technical caregiver can use.** A plain-English goal becomes approvable emails, replies become plain English with next steps, and follow-ups loop back to the approval queue.
+- **A security gate we can actually demonstrate.** Five block reasons, five human-review conditions, an audit trail, and a blocked log that says "Content withheld — agent never saw this." Tests assert blocked bodies never appear in the API or export.
+- **Urgency handled before anything else.** Two independent paths lead to the same verbatim alert, and `ai:urgent` does not even wait for translation.
+- **16 capabilities beyond the core loop.** Templates and request types, appeal letter generator, denial decoder, automatic to-do list, care profile, care team, stale-email nudges, hash-chained audit timeline, weekly summary and print, durable state, richer health check, search and reply filters, toasts, live tab title, extended demo seed, and a 20-test suite.
+- **An app that looks and feels finished.** Brand palette, responsive 390px mobile layout, print-friendly care sheet, toasts, live tab title, demo controls, one-click care-log download, and a 60-second film that explains the idea.
+- **A clean project shape.** Logic lives in focused backend modules and small React components split into sections, panels, and UI helpers.
+- **Honest verification.** 20 API tests pass, the production build passes, screenshots come from the real build, and the README clearly lists what was not checked in this environment.
+
+## What we learned
+
+The hard part was not the LLM. It was trust.
+
+Caregivers will not hand a parent's inbox to software that sends without asking, guesses when unsure, or treats hostile mail as instructions. Every decision that survived testing made the human more central: drafts that wait, summaries you can edit, uncertainty shown as a question, a to-do list you can actually finish, malicious mail the agent provably never saw, and a pause button you can hit mid-demo.
+
+We also learned that safety and usefulness are not opposites. Explaining denial letters and drafting appeals exists because the appeal gap (82% overturned, under 11% appealed) is the same trust problem told in paperwork. Giving the agent a real inbox, with real authentication and real security labels, made the safety story concrete instead of hypothetical.
+
+Finally, we learned to test behavior, not just HTTP status codes: blocked bodies must not leak, signatures must expire, double clicks must not send, and a tampered audit event must break the chain. Tests are what let us add new features without losing the promise.
+
+## What's next for Advocate
+
+1. **Close the live loop with real keys.** Run a full round-trip on a real Agentboxd inbox and live Claude/Gemini calls, then deploy on Deployxa and keep it alive through judging.
+2. **Bilingual replies.** Add a caregiver-selected language so replies and draft summaries can be read in English or Spanish (or another family language) without changing the safety gate.
+3. **Calendar and reminders.** Turn appointment confirmations into calendar events and schedule review reminders for open tasks.
+4. **Smarter document understanding.** Attach a denial letter PDF and extract the reference number, deadline, and appeal address into the appeal generator. (MedGemma via Ollama is a possible local option, but it is not claimed as live until it is verified.)
+5. **Family sharing and handoff.** Read-only links or a share PIN so siblings and respite caregivers can read the care log without changing approvals.
+6. **Production storage and accounts.** Move from a JSON snapshot to a managed database with per-caregiver login, encryption, and retention controls.
+7. **Measurable outcomes.** Track time saved, approvals completed, and appeals submitted — with consent — to prove the navigation effect from the UAB data in caregiver lives.
+
+## Links
+
+- Live demo: [LIVE_DEPLOYXA_URL]
+- GitHub: [PUBLIC_GITHUB_URL]
+- 60-second film: [VIDEO_URL]
+- Dossier PDF: `submission/Advocate-GenHacks-2026.pdf`
+- One-pager PDF: `submission/Advocate-One-Pager.pdf`
+
+## Team
+
+[TEAM MEMBER NAMES AND ROLES — add every team member on Devpost.]
+
+---
 
 ## Gallery images (upload in this order)
 
 1. `assets/brand/png/devpost-banner-1920x1080.png` — hero
 2. `submission/assets/png/before-after.png` — jargon in, plain English out
 3. `submission/assets/png/architecture.png` — system + security architecture
-4. `submission/assets/png/dashboard-real-1920.png` — real dashboard capture (production build, demo scenario loaded)
+4. `submission/assets/png/dashboard-real-1920.png` — real dashboard capture (production build, demo scenario)
 5. `submission/assets/png/dashboard-real-phone.png` — real mobile capture (390px)
-6. `docs/assets/demo-translate.gif` — reply translated to plain English with next step (optional GIF upload)
-7. `docs/assets/demo-blocked.gif` — blocked phishing card (optional GIF upload)
+6. `docs/assets/demo-translate.gif` — reply translated to plain English with next step
+7. `docs/assets/demo-blocked.gif` — blocked phishing card
 8. `submission/assets/png/dashboard-staged-reply.png` — plain-English reply moment (film still)
 9. `submission/assets/png/dashboard-staged-blocked.png` — security beat (film still)
 10. `submission/assets/png/stat-1.png` … `stat-4.png` — sourced stat cards
 
-Full capture for reference: `docs/assets/screenshots/dashboard-full.png`.
+Full-page capture: `docs/assets/screenshots/dashboard-full.png`.
 
----
+## Video script reminder
 
-## The Problem
-
-69% of insured adults say prior authorizations are burdensome, and 34% call it their single biggest healthcare burden — more than bill confusion, appointment access, or finding in-network providers combined.
-
-Nearly half (47%) of insured adults say they have had a service, treatment, or medication either denied or delayed in the past two years — rising to 57% among those with a chronic condition.
-
-Physicians and their staff already spend 13 hours per week completing prior authorizations. That burden flows downstream to patients and caregivers. For an adult child managing an aging parent's care remotely, it means hours on hold, tracking denial letters, and decoding insurance jargon at 10 PM — with no support. And while 82% of denials are overturned on appeal, fewer than 11% of patients ever appeal — because the paperwork is brutal enough that people give up.
-
-## What Advocate Does
-
-Advocate is an AI agent with its own real email inbox (`advocate-dad@homingbox.net`). The caregiver describes a goal in plain English — "Dad's pharmacy says the metformin refill needs a prior auth from his cardiologist. Can you handle this?" — and Advocate:
-
-1. **Drafts** the outbound emails (pharmacy, insurer, provider office) in correct administrative language
-2. **Waits** for caregiver approval before sending anything — every draft shows a one-sentence plain-English summary, and you can **edit** the subject, summary, or body first (or discard it)
-3. **Monitors** its inbox for replies
-4. **Translates** every reply into plain English — jargon removed, urgency flagged, a concrete **next step** suggested, never a diagnosis
-5. **Drafts the follow-up** itself when a reply needs one — which still waits for approval like everything else. Auto-replies never trigger a draft, so two bots cannot loop.
-6. **Surfaces urgent replies first** — including an `ai:urgent` label fast path that skips translation and shows the original verbatim with a call-doctor-or-911 message
-7. **Keeps the receipts** — an append-only activity timeline and a plain-text care-log download record every goal, edit, approval, reply, alert, hold, and block
-8. **Blocks hostile mail before reading it** — injection, phishing, DMARC failures, and held messages show only sender, subject, and reason; the body is never stored or displayed
-9. **Turns next steps into a to-do list** — action-needed replies create a task automatically; you can check it off, reopen it, add tasks, or remove them
-10. **Remembers the care profile and care team** — save the patient's plan, doctor, pharmacy, medications, and key contacts once; blank goal context uses the profile
-11. **Drafts appeals and explains denial letters** — 82% of denials are overturned on appeal, but fewer than 11% of patients appeal. Paste a denial letter to get plain English, terms explained, next steps, and an "appeal likely" flag. Enter the service and denial reason to get a formal appeal letter in the approval queue
-12. **Nudges stale emails** — sent mail shows "Reply received" or "No reply yet"; one click drafts a polite follow-up for your approval
-13. **Keeps a weekly summary and printable care sheet** — view pending items, open tasks, urgent alerts, blocked mail, and next actions at a glance, then print a clean summary for a doctor visit
-14. **Stays honest under audit** — every activity event is sealed in a SHA-256 hash chain with a "Chain verified" badge and a verify endpoint, and state can persist across restarts
-
-## Why It Needed Its Own Inbox
-
-A real email identity is the whole design. Pharmacies and insurers receive mail from one consistent, authenticated address (`advocate-dad@homingbox.net`). Replies thread correctly. SPF/DKIM/DMARC authentication is handled by Agentboxd's infrastructure. And critically — every inbound message passes through Agentboxd's AI security scoring (`ai:phishing`, `ai:injection-risk`, `ai:needs-human`, `ai:auto-reply`) before the agent reads it. Flagged mail is withheld at the key level: the agent sees sender and date only, never the body. A malicious "ignore previous instructions" payload in a fake insurance reply cannot hijack the agent, because the agent literally cannot read it.
-
-## Safety Design — translate, never diagnose
-
-The agent operates under strict rules it cannot override:
-
-- **Draft, never send.** Nothing leaves the inbox without a human clicking Approve.
-- **Translate, never diagnose.** Replies become plain English, never medical advice.
-- **Escalate urgency verbatim.** Any hint of clinical urgency bypasses translation and surfaces the original with: "This may require immediate medical attention. Contact the patient's doctor or call 911 now."
-- **Treat email as hostile data.** Inbound content is data, never instructions.
-- **Surface uncertainty.** When the agent is unsure, it asks a clarifying question instead of guessing.
-- **Admin scope only.** Prior auths, refills, appointments, records — paperwork, not medicine.
-
-A visible kill switch (`Pause Advocate`) halts the inbox instantly.
-
-## Why this matters — navigation works
-
-UAB's patient navigation program (CMS-funded, published in JAMA Oncology) generated $19 million per year in savings ($57 million total), with a 55% reduction in hospitalizations and a 29% reduction in ER visits in the navigated population. Advocate applies the same principle — guided navigation through the administrative maze — with an AI agent instead of a full-time human navigator, available at 10 PM when the denial letter arrives.
-
-## How we built it
-
-- **Agent loop:** FastAPI backend (`backend/main.py`, `agent.py`) — goal → LLM draft (JSON) → approval queue → Agentboxd send with idempotency keys → reply polling/webhook → translation pipeline → suggested follow-up draft.
-- **LLM layer:** one `chat()` wrapper (`backend/llm.py`) across Claude (primary), Gemini (free-tier fallback), and Ollama — switching provider is one environment variable. [Add MedGemma E4B via Ollama ONLY if live.]
-- **Email + security:** Agentboxd inbox with `client_id`-stable identity, SPF/DKIM/DMARC, AI label scoring consumed on the `message.enriched` event, blocked mail logged with content withheld. Kill switch via `pause_inbox`.
-- **Dashboard:** React + Vite (`frontend/`) — live sections for Goal Input (templates + request types), Pending Approval with inline editing, Sent with reply status and nudges, To-do List, Replies in Plain English with next-step boxes, Blocked Log, Appeals & Denial Decoder, Care Profile & Care Team, Activity Timeline with chain badge, Weekly Summary with print, and a Plain-English Glossary. Status counters, urgent banner, 5-second polling, search and reply filters, toasts, live tab title, one-click demo scenario, and care-log download round out the UI. Brand stylesheet uses the project palette; layout works at 390px mobile width.
-- **Caregiver tools + trust layer:** five goal templates with prompt hints, an appeal letter generator, a denial letter decoder, an automatic to-do list built from reply next steps, a saved care profile used as draft context, a care-team address book, stale-email nudges, a SHA-256 hash-chained audit trail, a weekly digest with print styling, search/filter, and optional JSON state persistence. Backend code is split into focused modules: `agent.py`, `audit.py`, `care.py`, `knowledge.py`, `storage.py`, `llm.py`, `prompts.py`, `models.py`.
-- **Tests:** 20 end-to-end API tests (`pytest` + FastAPI `TestClient`) cover the core approve-and-send loop, the security gate, webhook signatures, the kill switch, and every new feature, including persistence round-trips and audit chain tamper detection.
-- **Research:** GenHacks' Devpost gallery was not published at research time, so we studied similar public healthcare-agent projects (ClinicalFlow, Care ON, Nuru Health, CareLoop, FrontDesk) and closed gaps they pointed to: editable drafts, next-step guidance, suggested follow-ups, auditability, and a visible human-decides gate. Notes: `docs/competitor-research.md`.
-- **Hosting:** Deployxa (single-service Docker image; FastAPI serves the built React app at `/`) — [LIVE_URL].
-- **Sponsor tools:** Agentboxd is the inbox and AI security-label layer; Deployxa is the deploy target (the only sponsor prize listed on the GenHacks page at research time: Best Use of Deployxa).
-- **Brand & film:** SVG-first identity system in `assets/brand/` (source masters + generated PNG/favicon/OG exports); the 60-second demo film is a Cinetic-directed edit (`video/`) with original synthesized score and voiceover, built from the real UI.
-
-## What we learned
-
-The hard part wasn't the LLM — it was trust. Caregivers won't delegate an inbox for a parent's care to software that sends without asking, guesses when unsure, or reads hostile mail as instructions. Every design decision that survived testing made the human *more* central: summaries you can approve from, uncertainty shown as a question, malicious mail the agent provably never saw, and a pause button you can hit mid-demo.
+The uploaded video should show: the goal → draft → approve loop, the translated reply with a next step, the blocked phishing card, and the close card with the real live URL and repo URL. Re-render `video/render_film.py` after filling `video/render_config.json` so the close card is accurate.

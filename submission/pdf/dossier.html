@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Advocate — GenHacks 2026 Submission Dossier</title>
+<style>
+  @page { size: 8.5in 11in; margin: 0; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; background: #fff; font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif; color: #0E2233; font-size: 11px; line-height: 1.5; }
+  .page { width: 816px; height: 1056px; position: relative; overflow: hidden; page-break-after: always; background: #fff; padding: 46px 54px 62px; }
+  .page:last-child { page-break-after: auto; }
+  .eyebrow { font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #0E7C7B; margin-bottom: 7px; }
+  h2 { font-size: 29px; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 9px; font-weight: 700; }
+  h3 { font-size: 13.5px; margin: 0 0 4px; font-weight: 700; }
+  p { margin: 0 0 8px; }
+  .lead { font-size: 12px; line-height: 1.55; color: #3C4E5E; margin: 0 0 14px; max-width: 675px; }
+  .footer { position: absolute; left: 54px; right: 54px; bottom: 22px; display: flex; justify-content: space-between; font-size: 8.5px; color: #7A8794; border-top: 1px solid #E2E4E8; padding-top: 7px; letter-spacing: 0.07em; text-transform: uppercase; }
+  .footer b { color: #0E7C7B; }
+  .grid { display: grid; gap: 11px; }
+  .card { background: #F6F4EE; border: 1px solid #E2E4E8; border-radius: 10px; padding: 11px 13px; }
+  .card-white { background: #fff; }
+  .card h3 { color: #0E2233; }
+  .card p { color: #4A5B6A; font-size: 10px; line-height: 1.45; margin: 0; }
+  .num { display: inline-flex; width: 22px; height: 22px; border-radius: 6px; background: #0E7C7B; color: #fff; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; margin-right: 6px; vertical-align: middle; }
+  .shot { border: 1px solid #E2E4E8; border-radius: 9px; overflow: hidden; background: #fff; box-shadow: 0 4px 14px rgba(14, 34, 51, 0.08); }
+  .shot img { display: block; width: 100%; }
+  .caption { font-size: 8.5px; color: #5B6B7A; margin-top: 5px; letter-spacing: 0.02em; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 8.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; background: #E6F4F2; color: #0E7C7B; margin-right: 4px; }
+  .tag-amber { background: #FEF3C7; color: #B45309; }
+  .tag-red { background: #FEE2E2; color: #B91C1C; }
+  .tag-purple { background: #EDE9FE; color: #6D28D9; }
+  ul, ol { margin: 0; padding-left: 16px; }
+  li { margin-bottom: 5px; }
+  .small { font-size: 9px; color: #5B6B7A; line-height: 1.45; }
+
+  /* cover */
+  .cover { padding: 0; background: #0E2233; color: #fff; }
+  .cover-inner { position: relative; height: 100%; padding: 42px 54px 30px; background:
+      radial-gradient(620px 360px at 88% 4%, rgba(43,179,163,0.30), transparent 70%),
+      radial-gradient(520px 380px at 4% 96%, rgba(14,124,123,0.35), transparent 72%),
+      #0E2233; display: flex; flex-direction: column; }
+  .cover-top { display: flex; justify-content: space-between; align-items: center; }
+  .brand-line { display: flex; align-items: center; gap: 11px; }
+  .brand-line img { width: 40px; height: 40px; border-radius: 11px; background: #fff; }
+  .brand-line b { font-size: 21px; letter-spacing: -0.02em; }
+  .track { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #A9F0E6; border: 1px solid rgba(169,240,230,0.35); padding: 6px 12px; border-radius: 999px; }
+  .cover .eyebrow { color: #2BB3A3; margin-top: 42px; }
+  .cover h1 { font-size: 54px; line-height: 1.04; letter-spacing: -0.03em; margin: 0 0 14px; max-width: 670px; }
+  .cover-sub { font-size: 15px; line-height: 1.5; color: #C8D6E2; max-width: 610px; margin: 0 0 18px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 20px; }
+  .chip { font-size: 9.5px; font-weight: 600; color: #E6EEF5; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); padding: 5px 11px; border-radius: 999px; }
+  .chip b { color: #2BB3A3; }
+  .browser { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.45); margin-top: auto; }
+  .browser-bar { height: 30px; background: #E9EDF1; display: flex; align-items: center; gap: 5px; padding: 0 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #BFC8D0; }
+  .url { margin-left: 10px; font-size: 9px; color: #5B6B7A; background: #fff; border-radius: 5px; padding: 3px 10px; flex: 1; }
+  .browser img { display: block; width: 100%; }
+  .cover-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 9px; color: #8FA5B8; letter-spacing: 0.05em; }
+  .cover-foot b { color: #fff; }
+
+  /* stat cards */
+  .stats { grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat { background: #fff; border: 1px solid #E2E4E8; border-left: 4px solid #0E7C7B; border-radius: 9px; padding: 11px 12px; min-height: 118px; box-shadow: 0 2px 8px rgba(14,34,51,0.04); }
+  .stat .big { font-size: 27px; font-weight: 700; line-height: 1; color: #0E7C7B; margin-bottom: 6px; letter-spacing: -0.02em; }
+  .stat .big.amber { color: #B45309; }
+  .stat .big.red { color: #B91C1C; }
+  .stat p { font-size: 9.5px; line-height: 1.4; color: #3C4E5E; margin: 0; }
+  .callout { background: #0E2233; color: #DCE8F1; border-radius: 10px; padding: 13px 16px; font-size: 11px; line-height: 1.55; margin-bottom: 13px; }
+  .callout b { color: #2BB3A3; }
+
+  /* flow */
+  .flow { grid-template-columns: repeat(4, 1fr); margin-bottom: 14px; }
+  .flow .card { padding: 10px 11px; }
+  .flow .card h3 { font-size: 11.5px; }
+  .flow .card p { font-size: 9px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+  .feature-grid { grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 13px; }
+  .feature-grid .card { padding: 9px 11px; }
+  .feature-grid .card h3 { font-size: 10.5px; margin-bottom: 2px; }
+  .feature-grid .card p { font-size: 8.8px; line-height: 1.38; }
+
+  /* security */
+  .gate-step { display: flex; gap: 9px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid #EEF0F2; }
+  .gate-step:last-child { border-bottom: none; }
+  .gate-step .n { width: 21px; height: 21px; flex: 0 0 auto; border-radius: 6px; background: #0E2233; color: #fff; font-size: 9.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .gate-step h3 { font-size: 10.5px; margin: 0 0 1px; }
+  .gate-step p { font-size: 9px; color: #4A5B6A; margin: 0; line-height: 1.4; }
+  .checklist { font-size: 9.5px; color: #3C4E5E; padding-left: 14px; }
+  .checklist li { margin-bottom: 4px; }
+
+  /* module columns */
+  .mod-cols { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .mod-cols .card h3 { font-size: 11px; color: #0E7C7B; margin-bottom: 4px; }
+  .mod-cols ul { font-size: 8.7px; line-height: 1.5; color: #3C4E5E; padding-left: 12px; }
+  .mod-cols li { margin-bottom: 2px; }
+  .strip { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* proof */
+  .proof-stats { grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 13px; }
+  .proof { background: #fff; border: 1px solid #E2E4E8; border-radius: 9px; padding: 10px 11px; text-align: center; }
+  .proof .v { font-size: 22px; font-weight: 700; color: #0E7C7B; line-height: 1.1; }
+  .proof .l { font-size: 8.3px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #5B6B7A; margin-top: 3px; }
+  .crop-tall { height: 238px; overflow: hidden; border: 1px solid #E2E4E8; border-radius: 9px; background: #fff; }
+  .crop-tall img { display: block; width: 100%; }
+
+  /* roadmap page */
+  .roadmap { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+  .road-item { display: flex; gap: 9px; margin-bottom: 9px; }
+  .road-item .n { width: 22px; height: 22px; flex: 0 0 auto; border-radius: 999px; background: #E6F4F2; color: #0E7C7B; font-size: 9.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .road-item h3 { font-size: 10.5px; margin: 0 0 1px; }
+  .road-item p { font-size: 9px; color: #4A5B6A; margin: 0; line-height: 1.42; }
+  .side-card { background: #F6F4EE; border: 1px solid #E2E4E8; border-radius: 10px; padding: 12px 13px; margin-bottom: 10px; }
+  .side-card h3 { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #0E7C7B; margin-bottom: 6px; }
+  .side-card p, .side-card li { font-size: 9px; color: #3C4E5E; line-height: 1.5; }
+  .closing { background: #0E2233; border-radius: 12px; padding: 18px 20px; color: #fff; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .closing h2 { font-size: 20px; margin: 0 0 4px; }
+  .closing p { margin: 0; color: #A9BECE; font-size: 10px; }
+  .closing img { width: 46px; height: 46px; border-radius: 12px; background: #fff; }
+</style>
+</head>
+<body>
+
+<!-- ============================== PAGE 1 · COVER ============================== -->
+<section class="page cover">
+  <div class="cover-inner">
+    <div class="cover-top">
+      <div class="brand-line">
+        <img src="../../frontend/public/favicon-192.png" alt="Advocate logo" />
+        <b>Advocate</b>
+      </div>
+      <span class="track">GenHacks 2026 · Healthcare &amp; Environmental</span>
+    </div>
+
+    <div class="eyebrow">Caregiver healthcare admin</div>
+    <h1>Healthcare paperwork, handled.</h1>
+    <p class="cover-sub">
+      An AI agent with its own inbox drafts the emails, tracks the replies, and turns insurance jargon into plain English.
+      Nothing sends until you approve it. Hostile mail is blocked before the agent reads it.
+    </p>
+    <div class="chips">
+      <span class="chip"><b>01</b> Draft</span>
+      <span class="chip"><b>02</b> You approve</span>
+      <span class="chip"><b>03</b> Replies in plain English</span>
+      <span class="chip"><b>04</b> Hostile mail blocked</span>
+      <span class="chip"><b>20</b> tests passing</span>
+    </div>
+
+    <div class="browser">
+      <div class="browser-bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="url">advocate-dad@homingbox.net · Advocate dashboard · demo scenario</span>
+      </div>
+      <img src="../../docs/assets/screenshots/dashboard-desktop.png" alt="Advocate dashboard" />
+    </div>
+
+    <div class="cover-foot">
+      <span><b>Submission dossier</b> · December 2026</span>
+      <span>github.com/karun2707/Advocate · 60-second film included in the repo</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== PAGE 2 · PROBLEM ============================== -->
+<section class="page">
+  <div class="eyebrow">01 · The problem</div>
+  <h2>The paperwork wins. It should not.</h2>
+  <p class="lead">
+    For an adult child managing an aging parent's care remotely, prior authorization is not a form. It is hours on hold,
+    a denial letter written in code, and a medication running out — usually at 10 PM, after work.
+  </p>
+
+  <div class="grid stats">
+    <div class="stat">
+      <div class="big">69%</div>
+      <p>of insured adults say prior authorizations are burdensome.</p>
+    </div>
+    <div class="stat">
+      <div class="big amber">34%</div>
+      <p>choose prior authorizations as their single biggest healthcare burden — nearly double the next-closest issue.</p>
+    </div>
+    <div class="stat">
+      <div class="big">47% → 57%</div>
+      <p>of insured adults had a service, treatment, or medication denied or delayed in the past two years; 57% among those with a chronic condition.</p>
+    </div>
+    <div class="stat">
+      <div class="big">13 hrs</div>
+      <p>per week spent by physicians and their staff completing prior authorizations. That burden flows downstream to families.</p>
+    </div>
+    <div class="stat">
+      <div class="big red">82% vs &lt;11%</div>
+      <p>of prior authorization denials are overturned on appeal, yet fewer than 11% of patients ever appeal.</p>
+    </div>
+    <div class="stat">
+      <div class="big">$19M / yr</div>
+      <p>saved by UAB patient navigation ($57M total), with a 55% reduction in hospitalizations and a 29% reduction in ER visits.</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>The gap Advocate closes:</b> navigation works, but a full-time human navigator is out of reach for most families.
+    Families also need one trusted email identity, a hard boundary that nothing sends without a human, and a security layer
+    that treats inbound mail as hostile data. Advocate puts guided navigation inside a real inbox — at 10 PM, when the
+    denial letter arrives.
+  </div>
+
+  <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+    <div class="card">
+      <h3>The paperwork is brutal</h3>
+      <p>Families must write to pharmacies, insurers, and clinics in correct administrative language — often across several threads.</p>
+    </div>
+    <div class="card">
+      <h3>Trust is missing</h3>
+      <p>Caregivers will not hand a parent's inbox to software that sends without asking, guesses when unsure, or mixes up who said what.</p>
+    </div>
+    <div class="card">
+      <h3>Scams target the vulnerable</h3>
+      <p>Phishing and prompt-injection mail impersonates insurers. A helpful agent must never treat that content as instructions.</p>
+    </div>
+  </div>
+
+  <p class="small" style="margin-top: 13px;">
+    Sources: KFF Health Tracking Poll (Jan 13–20, 2026; published Feb 2, 2026; n = 1,426). AMA (Feb 2025). UAB Patient Care Connect,
+    JAMA Oncology (CMS-funded). Appeal gap: 82% of prior authorization denials are overturned on appeal, yet fewer than 11% of
+    patients appeal. Full citations in <b>docs/impact-stats.md</b>.
+  </p>
+
+  <div class="footer"><span><b>Advocate</b> · GenHacks 2026</span><span>Page 2 of 8</span></div>
+</section>
+
+<!-- ============================== PAGE 3 · SOLUTION ============================== -->
+<section class="page">
+  <div class="eyebrow">02 · The solution</div>
+  <h2>One goal. Handled end to end.</h2>
+  <p class="lead">
+    The caregiver describes a goal in plain English. Advocate drafts the emails, waits for approval, sends from its own real inbox,
+    translates the replies, and escalates anything urgent verbatim.
+  </p>
+
+  <div class="grid flow">
+    <div class="card"><h3><span class="num">1</span>Draft</h3><p>Correct administrative emails for pharmacy, insurer, or clinic — with a one-sentence summary and request-type hint.</p></div>
+    <div class="card"><h3><span class="num">2</span>You approve</h3><p>Edit subject, summary, or body, or discard. Nothing sends without a click. A failed send stays pending.</p></div>
+    <div class="card"><h3><span class="num">3</span>Translate &amp; escalate</h3><p>Every reply gets plain English and a next step. Urgency is shown verbatim with a call-doctor-or-911 message.</p></div>
+    <div class="card"><h3><span class="num">4</span>Block &amp; record</h3><p>Hostile mail is blocked before the agent reads it. Every action is sealed in a hash-chained audit timeline.</p></div>
+  </div>
+
+  <div class="two-col" style="gap: 12px; margin-bottom: 12px;">
+    <div>
+      <div class="shot"><img src="../assets/pdf/goal.png" alt="New goal input with templates" /></div>
+      <div class="caption">New goal: plain-English description, templates, and request type.</div>
+    </div>
+    <div>
+      <div class="shot"><img src="../assets/pdf/drafts.png" alt="Pending approval drafts with edit option" /></div>
+      <div class="caption">Pending approval: edit, approve, or discard. Every draft carries a plain-English summary.</div>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns: 1.1fr 0.9fr; gap: 12px;">
+    <div class="card card-white">
+      <h3>Why Advocate needed its own inbox</h3>
+      <p style="font-size: 9.6px;">
+        Pharmacies and insurers need one consistent, authenticated address (<b>advocate-dad@homingbox.net</b>). Replies thread
+        correctly, SPF/DKIM/DMARC is handled by Agentboxd, and every inbound message passes through Agentboxd's AI security
+        labels before the agent reads it. Flagged mail is withheld at the key level: the agent sees sender and subject, never the body.
+      </p>
+    </div>
+    <div class="card card-white">
+      <h3>Demo mode for judges</h3>
+      <p style="font-size: 9.6px;">
+        One click loads two sent emails, two pending drafts, four replies (processed, action needed, needs review, urgent),
+        two blocked attacks, a care profile, four contacts, three tasks, and a 15-event hash-chained timeline — with no API keys.
+      </p>
+    </div>
+  </div>
+
+  <div class="footer"><span><b>Advocate</b> · GenHacks 2026</span><span>Page 3 of 8</span></div>
+</section>
+
+<!-- ============================== PAGE 4 · CAREGIVER TOOLS ============================== -->
+<section class="page">
+  <div class="eyebrow">03 · Built for caregivers, not just the inbox</div>
+  <h2>More than an inbox.</h2>
+  <p class="lead">
+    The agent handles the paperwork loop. The dashboard gives the caregiver a care record, a plan, and a way to finish the
+    appeal in minutes instead of giving up.
+  </p>
+
+  <div class="grid feature-grid">
+    <div class="card"><h3>Goal templates &amp; request types</h3><p>Five one-click starting points — prior auth, refill, appointment, records, appeal — with a request-type hint for the prompt.</p></div>
+    <div class="card"><h3>Appeal letter generator</h3><p>Enter service, insurer, and denial reason. A formal appeal letter lands in Pending approval for review.</p></div>
+    <div class="card"><h3>Denial letter decoder</h3><p>Paste a denial letter. Get plain English, insurance terms explained, next steps, and an "appeal likely" flag.</p></div>
+    <div class="card"><h3>Automatic to-do list</h3><p>Action-needed replies become tasks from the reply's next step. Check them off, reopen, add, or remove tasks.</p></div>
+    <div class="card"><h3>Care profile &amp; care team</h3><p>Save patient, plan, doctor, pharmacy, medications, and notes once. A saved profile feeds every draft when context is blank.</p></div>
+    <div class="card"><h3>Stale-email nudges</h3><p>Sent mail shows "Reply received" or "No reply yet". One click drafts a polite follow-up nudge for approval.</p></div>
+    <div class="card"><h3>Weekly summary &amp; print</h3><p>Pending, open tasks, urgent, blocked, and next actions at a glance — plus a print-friendly care sheet for a doctor visit.</p></div>
+    <div class="card"><h3>Search &amp; reply filters</h3><p>One search box filters drafts, replies, blocked mail, and timeline. Chips narrow replies by state.</p></div>
+    <div class="card"><h3>Durable care record</h3><p>Optional JSON snapshot keeps drafts, replies, tasks, profile, contacts, and audit events across restarts.</p></div>
+  </div>
+
+  <div class="two-col" style="gap: 12px;">
+    <div>
+      <div class="shot"><img src="../assets/pdf/summary.png" alt="Weekly summary panel" /></div>
+      <div class="caption">Weekly summary: what needs you now, open tasks, and the next actions.</div>
+    </div>
+    <div>
+      <div class="shot"><img src="../assets/pdf/appeals.png" alt="Appeals and denial decoder panel" /></div>
+      <div class="caption">Appeals &amp; denial decoder: draft a letter or paste one to decode it.</div>
+    </div>
+  </div>
+
+  <p class="small" style="margin-top: 10px;">
+    Other touches: toasts after actions, a live browser tab title with urgent and pending counts, care-log export, an
+    activity timeline with a "Chain verified" badge, and a plain-English glossary of 12 insurance terms.
+  </p>
+
+  <div class="footer"><span><b>Advocate</b> · GenHacks 2026</span><span>Page 4 of 8</span></div>
+</section>
+
+<!-- ============================== PAGE 5 · TRUST & SECURITY ============================== -->
+<section class="page">
+  <div class="eyebrow">04 · Trust by design</div>
+  <h2>Hostile mail never reaches the agent.</h2>
+  <p class="lead">
+    Email is untrusted data. Polling and signed webhooks call the same security gate, and the most severe outcome wins.
+    Blocked content is never extracted, stored, or rendered.
+  </p>
+
+  <div class="two-col" style="gap: 16px; margin-bottom: 12px;">
+    <div>
+      <div class="grid" style="gap: 0;">
+        <div class="gate-step"><span class="n">1</span><div><h3><span class="tag tag-red">Block</span> <span class="tag tag-purple">Injection</span></h3><p>ai:injection-risk, local:injection-risk, ai:phishing, dmarc-fail, or held mail → hard block. The body is never read. Only sender, subject, and reason are stored.</p></div></div>
+        <div class="gate-step"><span class="n">2</span><div><h3><span class="tag tag-red">Urgent</span></h3><p>ai:urgent label, or the LLM urgency check → verbatim escalation with "call your doctor or 911 now". The label path skips translation entirely.</p></div></div>
+        <div class="gate-step"><span class="n">3</span><div><h3><span class="tag tag-amber">Human review</span></h3><p>ai:needs-human, pending or unscreened checks, AI off, or unscored mail → held for a person. The original is shown; no auto-processing.</p></div></div>
+        <div class="gate-step"><span class="n">4</span><div><h3><span class="tag">Translate</span></h3><p>Clean, scored mail → plain English summary, action-needed badge, a next step, and an optional follow-up draft that waits for approval.</p></div></div>
+      </div>
+    </div>
+    <div>
+      <h3 style="font-size: 12px; margin-bottom: 5px;">Trust features</h3>
+      <ul class="checklist">
+        <li><b>Draft, never send.</b> The agent can draft; only a human click sends.</li>
+        <li><b>Double-approve guard.</b> Idempotency keys and a data-layer check; a failed send stays pending.</li>
+        <li><b>Verbatim urgency.</b> The original excerpt is shown next to the 911 message, never summarized.</li>
+        <li><b>Signed webhooks.</b> HMAC-SHA256 over "timestamp.raw body", 300-second window; bad signatures get 401.</li>
+        <li><b>Kill switch.</b> Pause Advocate stops sends and returns HTTP 423 on approve attempts.</li>
+        <li><b>No diagnosis.</b> Admin scope only; the system prompt forbids medical advice.</li>
+        <li><b>Hash-chained audit.</b> Each event stores the previous event's SHA-256 hash. Verify endpoint and UI badge detect edits.</li>
+        <li><b>Auto-reply guard.</b> ai:auto-reply is translated but never triggers a draft, so bots cannot loop.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="two-col" style="gap: 12px;">
+    <div>
+      <div class="shot"><img src="../assets/pdf/replies.png" alt="Replies in plain English with urgent and action needed" /></div>
+      <div class="caption">Replies: Urgent, Needs review, Action needed, and Processed badges with next steps.</div>
+    </div>
+    <div>
+      <div class="shot"><img src="../assets/pdf/blocked.png" alt="Blocked log with content withheld" /></div>
+      <div class="caption">Blocked log: "Content withheld — agent never saw this."</div>
+    </div>
+  </div>
+
+  <p class="small" style="margin-top: 10px;">
+    Tests assert that blocked bodies never appear in the API response or the care-log export, and that tampering with any
+    audit event breaks the chain.
+  </p>
+
+  <div class="footer"><span><b>Advocate</b> · GenHacks 2026</span><span>Page 5 of 8</span></div>
+</section>
+
+<!-- ============================== PAGE 6 · ARCHITECTURE ============================== -->
+<section class="page">
+  <div class="eyebrow">05 · Architecture &amp; sponsor tools</div>
+  <h2>Small modules. Clear rules.</h2>
+  <p class="lead">
+    FastAPI owns every action. React only renders state and calls the API. Backend logic is split into focused modules
+    so the security gate, audit chain, and caregiver tools stay easy to test.
+  </p>
+
+  <div class="shot" style="margin-bottom: 12px;">
+    <img src="../assets/png/architecture.png" alt="Advocate architecture diagram" />
+  </div>
+
+  <div class="grid mod-cols">
+    <div class="card">
+      <h3>Backend</h3>
+      <ul>
+        <li><b>main.py</b> — HTTP endpoints, webhook verification, static frontend</li>
+        <li><b>agent.py</b> — goal loop, approval gate, security gate, translation, tasks, profile, seed/export</li>
+        <li><b>agentboxd_client.py</b> — inbox, send, unread, mark-read, pause, webhook, message fetch</li>
+        <li><b>llm.py</b> — one chat() wrapper: Claude, Gemini, Ollama, demo</li>
+        <li><b>prompts.py</b> · <b>models.py</b></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Trust &amp; data</h3>
+      <ul>
+        <li><b>audit.py</b> — SHA-256 hash chain (seal + verify)</li>
+        <li><b>care.py</b> — profile context line + weekly digest</li>
+        <li><b>knowledge.py</b> — goal templates + prompt hints</li>
+        <li><b>storage.py</b> — atomic JSON snapshot, graceful fallback</li>
+        <li><b>tests/</b> — 20 pytest + TestClient API tests</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Frontend</h3>
+      <ul>
+        <li><b>App.jsx</b> — polling, header, search, demo controls, toasts</li>
+        <li><b>components/</b> — StatusRow, GoalInput, DraftApproval, SentList, InboxView, BlockedLog, UrgentAlertBanner</li>
+        <li><b>components/panels/</b> — WeeklySummary, TasksPanel, AppealPanel, CareProfilePanel, ActivityTimeline, Glossary</li>
+        <li><b>components/ui/</b> — ToastHost, SearchFilterBar</li>
+        <li><b>styles.css</b> — brand palette, 390px mobile, print rules</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="strip">
+    <span class="tag">Agentboxd inbox</span>
+    <span class="tag">AI security labels</span>
+    <span class="tag">HMAC-SHA256 webhooks</span>
+    <span class="tag">Claude / Gemini / Ollama / demo</span>
+    <span class="tag">Docker · Deployxa</span>
+    <span class="tag">React + Vite</span>
+    <span class="tag">20 tests passing</span>
+  </div>
+
+  <p class="small" style="margin-top: 10px;">
+    <b>Sponsor tools:</b> Agentboxd provides the real inbox and the AI security labels Advocate depends on. Deployxa is the
+    deploy target (single-service Docker image; FastAPI serves the built dashboard at / and the API under /api; PUBLIC_URL
+    auto-registers the signed webhook). GenHacks listed Best Use of Deployxa as the sponsor prize at research time.
+  </p>
+
+  <div class="footer"><span><b>Advocate</b> · GenHacks 2026</span><span>Page 6 of 8</span></div>
+</section>
+
+<!-- ============================== PAGE 7 · VERIFICATION ============================== -->
+<section class="page">
+  <div class="eyebrow">06 · Verification &amp; engineering quality</div>
+  <h2>Tested, not just demoed.</h2>
+  <p class="lead">
+    Every feature is exercised through the real HTTP API in demo mode. Screenshots come from the running production build
+    with the demo scenario loaded, and a browser smoke check verified the new UI wiring.
+  </p>
+
+  <div class="grid proof-stats">
+    <div class="proof"><div class="v">20 / 20</div><div class="l">API tests passed</div></div>
+    <div class="proof"><div class="v">16</div><div class="l">New capabilities in v1.2</div></div>
+    <div class="proof"><div class="v">6 / 6</div><div class="l">Browser smoke checks</div></div>
+    <div class="proof"><div class="v">390px</div><div class="l">Mobile layout ready</div></div>
+  </div>
+
+  <div class="two-col" style="gap: 14px; margin-bottom: 12px;">
+    <div>
+      <h3 style="font-size: 12px; margin-bottom: 5px;">Covered by the 20-test suite</h3>
+      <ul class="checklist">
+        <li>Goal → draft → edit → approve → double-approve rejection → discard</li>
+        <li>Security gate: AI and local injection, phishing, DMARC fail, withheld, needs-human, unscreened, pending, AI off, unscored</li>
+        <li>Blocked bodies never appear in the API or care-log export</li>
+        <li>Translation: action-needed status, next step, follow-up draft, urgent verbatim escalation, auto-reply guard</li>
+        <li>ai:urgent label short-circuit; HMAC signature valid, missing, stale, wrong secret</li>
+        <li>Pause kill switch (423), demo reset, demo-tool guard (403)</li>
+        <li>Templates, appeal drafts, denial decoder, task auto-create and CRUD</li>
+        <li>Profile and contacts validation; nudges and duplicate guard</li>
+        <li>Audit chain tamper detection; weekly summary; persistence round-trip</li>
+      </ul>
+    </div>
+    <div>
+      <div class="crop-tall"><img src="../assets/pdf/timeline.png" alt="Activity timeline with chain verified badge" /></div>
+      <div class="caption">Activity timeline with "Chain verified" badge.</div>
+      <div class="card" style="margin-top: 9px; padding: 9px 11px;">
+        <h3 style="font-size: 10.5px;">Checked in this environment</h3>
+        <p style="font-size: 8.8px;">pytest 20 passed · backend compiles · Vite production build passes · real screenshots from the served build · browser smoke check for template fill, denial decoding, task toggle, search filter, live tab title, and nudge creation.</p>
+      </div>
+      <div class="card card-white" style="margin-top: 7px; padding: 9px 11px;">
+        <h3 style="font-size: 10.5px;">Not checked here (no keys / no engine)</h3>
+        <p style="font-size: 8.8px;">Real Agentboxd inbox round-trip · live Claude/Gemini calls · Docker image build (Docker engine was not running) · Deployxa deployment. README states these limits plainly.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-white" style="padding: 10px 12px;">
+    <h3 style="font-size: 10.5px;">Demo flow for a 60-second judge walkthrough</h3>
+    <p style="font-size: 9px;">Load demo scenario → see the urgent alert and weekly summary → edit or approve a draft → open the action-needed reply and its next step → open the to-do list → open the blocked log ("Content withheld") → decode the sample denial letter → check the timeline "Chain verified" badge → pause Advocate.</p>
+  </div>
+
+  <div class="footer"><span><b>Advocate</b> · GenHacks 2026</span><span>Page 7 of 8</span></div>
+</section>
+
+<!-- ============================== PAGE 8 · ROADMAP ============================== -->
+<section class="page">
+  <div class="eyebrow">07 · What's next</div>
+  <h2>From hackathon to daily habit.</h2>
+  <p class="lead">
+    The core promise is complete: every outbound email is human-approved, every reply is translated with a next step, and
+    every incoming message is screened before the agent reads it. The next step is to close the live loop and grow with families.
+  </p>
+
+  <div class="roadmap">
+    <div>
+      <div class="road-item"><span class="n">1</span><div><h3>Close the live loop</h3><p>Run a full round-trip on a real Agentboxd inbox with live Claude/Gemini keys, deploy on Deployxa, and keep it alive through judging.</p></div></div>
+      <div class="road-item"><span class="n">2</span><div><h3>Family languages</h3><p>Let the caregiver choose English or Spanish (or another family language) for reply summaries and drafts without changing the safety gate.</p></div></div>
+      <div class="road-item"><span class="n">3</span><div><h3>Calendar and reminders</h3><p>Turn appointment confirmations into calendar events and schedule review reminders for open tasks.</p></div></div>
+      <div class="road-item"><span class="n">4</span><div><h3>Document understanding</h3><p>Attach a denial letter PDF and pull out the reference number, deadline, and appeal address automatically. MedGemma via Ollama is a possible local option once verified.</p></div></div>
+      <div class="road-item"><span class="n">5</span><div><h3>Family sharing</h3><p>Read-only links or a share PIN so siblings and respite caregivers can read the care log without changing approvals.</p></div></div>
+      <div class="road-item"><span class="n">6</span><div><h3>Production storage and accounts</h3><p>Move from a JSON snapshot to a managed database with per-caregiver login, encryption, and retention controls.</p></div></div>
+      <div class="road-item"><span class="n">7</span><div><h3>Measurable outcomes</h3><p>With consent, track time saved, approvals completed, and appeals submitted to prove the navigation effect in caregivers' lives.</p></div></div>
+    </div>
+    <div>
+      <div class="side-card">
+        <h3>Built with</h3>
+        <p>Python · FastAPI · Pydantic · React · Vite · Axios · CSS · Agentboxd · Claude · Google Gemini · Ollama · Docker · Deployxa · Pillow · FFmpeg · pytest · GitHub</p>
+      </div>
+      <div class="side-card">
+        <h3>Project links</h3>
+        <p><b>Code:</b> github.com/karun2707/Advocate<br /><b>Live demo:</b> Deployxa URL on the Devpost page<br /><b>Film:</b> advocate-genhacks-60s.mp4 (repo root)<br /><b>Copy + citations:</b> docs/impact-stats.md, submission/devpost-copy.md</p>
+      </div>
+      <div class="side-card">
+        <h3>Safety line</h3>
+        <p>Advocate handles administrative paperwork only. It does not give medical advice. In an emergency, call 911.</p>
+      </div>
+      <div class="shot" style="width: 132px; margin: 2px auto 0;">
+        <img src="../../docs/assets/screenshots/dashboard-mobile-top.png" alt="Advocate on mobile" />
+      </div>
+      <div class="caption" style="text-align: center;">390px mobile layout</div>
+    </div>
+  </div>
+
+  <div class="closing">
+    <div>
+      <h2>Advocate takes the admin so you can focus on the care.</h2>
+      <p>Translate, never diagnose. Draft, never send. Block before reading.</p>
+    </div>
+    <img src="../../frontend/public/favicon-192.png" alt="Advocate logo" />
+  </div>
+
+  <div class="footer"><span><b>Advocate</b> · GenHacks 2026</span><span>Page 8 of 8</span></div>
+</section>
+
+</body>
+</html>
