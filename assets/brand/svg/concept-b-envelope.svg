@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Advocate concept B">
+  <title>Advocate — concept B: inbox envelope</title>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#0E7C7B"/>
+  <rect x="48" y="74" width="160" height="108" rx="14" fill="none" stroke="#FFFFFF" stroke-width="22"/>
+  <path d="M58 86 L128 140 L198 86" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="128" cy="168" r="13" fill="#0E2233"/>
+</svg>

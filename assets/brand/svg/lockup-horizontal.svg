@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 256" role="img" aria-label="Advocate">
+  <title>Advocate — horizontal lockup (light background)</title>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#0E2233"/>
+  <path d="M64 194 L128 62 L192 194" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M94 157 L121 183 L187 117" fill="none" stroke="#2BB3A3" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="292" y="142" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="102" font-weight="600" letter-spacing="-2" fill="#0E2233">Advocate</text>
+  <text x="296" y="196" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="30" font-weight="600" letter-spacing="6" fill="#0E7C7B">CAREGIVER HEALTHCARE ADMIN</text>
+</svg>

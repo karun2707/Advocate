@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Advocate mark — for dark backgrounds">
+  <title>Advocate — mark for dark backgrounds (white tile)</title>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#FFFFFF"/>
+  <path d="M64 194 L128 62 L192 194" fill="none" stroke="#0E2233" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M94 157 L121 183 L187 117" fill="none" stroke="#2BB3A3" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
