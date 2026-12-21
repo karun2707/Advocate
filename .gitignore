@@ -8,3 +8,5 @@ frontend/dist/
 video/
 *.chrome-*/
 data/
+submission/pdf/_preview/
+submission/*.zip
