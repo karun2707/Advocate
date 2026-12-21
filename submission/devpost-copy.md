@@ -47,10 +47,15 @@ live URL.)
 1. `assets/brand/png/devpost-banner-1920x1080.png` — hero
 2. `submission/assets/png/before-after.png` — jargon in, plain English out
 3. `submission/assets/png/architecture.png` — system + security architecture
-4. `submission/assets/png/dashboard-real-1920.png` — real dashboard capture (production build)
-5. `submission/assets/png/dashboard-staged-reply.png` — plain-English reply moment (film still)
-6. `submission/assets/png/dashboard-staged-blocked.png` — security beat (film still)
-7. `submission/assets/png/stat-1.png` … `stat-4.png` — sourced stat cards
+4. `submission/assets/png/dashboard-real-1920.png` — real dashboard capture (production build, demo scenario loaded)
+5. `submission/assets/png/dashboard-real-phone.png` — real mobile capture (390px)
+6. `docs/assets/demo-translate.gif` — reply translated to plain English with next step (optional GIF upload)
+7. `docs/assets/demo-blocked.gif` — blocked phishing card (optional GIF upload)
+8. `submission/assets/png/dashboard-staged-reply.png` — plain-English reply moment (film still)
+9. `submission/assets/png/dashboard-staged-blocked.png` — security beat (film still)
+10. `submission/assets/png/stat-1.png` … `stat-4.png` — sourced stat cards
+
+Full capture for reference: `docs/assets/screenshots/dashboard-full.png`.
 
 ---
 
@@ -67,10 +72,13 @@ Physicians and their staff already spend 13 hours per week completing prior auth
 Advocate is an AI agent with its own real email inbox (`advocate-dad@homingbox.net`). The caregiver describes a goal in plain English — "Dad's pharmacy says the metformin refill needs a prior auth from his cardiologist. Can you handle this?" — and Advocate:
 
 1. **Drafts** the outbound emails (pharmacy, insurer, provider office) in correct administrative language
-2. **Waits** for caregiver approval before sending anything — every draft shows a one-sentence plain-English summary
+2. **Waits** for caregiver approval before sending anything — every draft shows a one-sentence plain-English summary, and you can **edit** the subject, summary, or body first (or discard it)
 3. **Monitors** its inbox for replies
-4. **Translates** every reply into plain English — jargon removed, urgency flagged, next step suggested, never a diagnosis
-5. **Drafts the follow-up** itself when a reply needs one — which still waits for approval like everything else
+4. **Translates** every reply into plain English — jargon removed, urgency flagged, a concrete **next step** suggested, never a diagnosis
+5. **Drafts the follow-up** itself when a reply needs one — which still waits for approval like everything else. Auto-replies never trigger a draft, so two bots cannot loop.
+6. **Surfaces urgent replies first** — including an `ai:urgent` label fast path that skips translation and shows the original verbatim with a call-doctor-or-911 message
+7. **Keeps the receipts** — an append-only activity timeline and a plain-text care-log download record every goal, edit, approval, reply, alert, hold, and block
+8. **Blocks hostile mail before reading it** — injection, phishing, DMARC failures, and held messages show only sender, subject, and reason; the body is never stored or displayed
 
 ## Why It Needed Its Own Inbox
 
@@ -98,8 +106,10 @@ UAB's patient navigation program (CMS-funded, published in JAMA Oncology) genera
 - **Agent loop:** FastAPI backend (`backend/main.py`, `agent.py`) — goal → LLM draft (JSON) → approval queue → Agentboxd send with idempotency keys → reply polling/webhook → translation pipeline → suggested follow-up draft.
 - **LLM layer:** one `chat()` wrapper (`backend/llm.py`) across Claude (primary), Gemini (free-tier fallback), and Ollama — switching provider is one environment variable. [Add MedGemma E4B via Ollama ONLY if live.]
 - **Email + security:** Agentboxd inbox with `client_id`-stable identity, SPF/DKIM/DMARC, AI label scoring consumed on the `message.enriched` event, blocked mail logged with content withheld. Kill switch via `pause_inbox`.
-- **Dashboard:** React + Vite (`frontend/`) — five live sections (Goal Input, Pending Approval, Sent, Replies in Plain English, Blocked Log), status counters, urgent banner, 5-second polling.
-- **Hosting:** Deployxa (live HTTPS, auto TLS) — [LIVE_URL].
+- **Dashboard:** React + Vite (`frontend/`) — six live sections (Goal Input, Pending Approval with inline editing, Sent, Replies in Plain English with next-step boxes, Blocked Log, Activity Timeline) plus a Plain-English Glossary, status counters, urgent banner, 5-second polling, one-click demo scenario, and care-log download. Brand stylesheet uses the project palette; layout works at 390px mobile width.
+- **Research:** GenHacks' Devpost gallery was not published at research time, so we studied similar public healthcare-agent projects (ClinicalFlow, Care ON, Nuru Health, CareLoop, FrontDesk) and closed gaps they pointed to: editable drafts, next-step guidance, suggested follow-ups, auditability, and a visible human-decides gate. Notes: `docs/competitor-research.md`.
+- **Hosting:** Deployxa (single-service Docker image; FastAPI serves the built React app at `/`) — [LIVE_URL].
+- **Sponsor tools:** Agentboxd is the inbox and AI security-label layer; Deployxa is the deploy target (the only sponsor prize listed on the GenHacks page at research time: Best Use of Deployxa).
 - **Brand & film:** SVG-first identity system in `assets/brand/` (source masters + generated PNG/favicon/OG exports); the 60-second demo film is a Cinetic-directed edit (`video/`) with original synthesized score and voiceover, built from the real UI.
 
 ## What we learned

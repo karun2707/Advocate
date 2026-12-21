@@ -11,7 +11,8 @@ Submit by **Dec 26 noon EST** (5-hour buffer). Copy blocks: `devpost-copy.md`.
 - [ ] Try-it link: live Deployxa URL resolves (open in incognito, full flow works)
 - [ ] Code link: **public** GitHub repo (test in incognito — logged-out view works)
 - [ ] Built With tags match devpost-copy.md (MedGemma only if live)
-- [ ] Gallery images uploaded in order (banner, before-after, architecture, dashboard-real, stats)
+- [ ] Gallery images uploaded in order: banner, before-after, architecture, dashboard-real-1920, dashboard-real-phone, demo-translate.gif, demo-blocked.gif, staged reply/blocked, stat cards
+- [ ] New features shown in the preview: editable drafts, next-step boxes, activity timeline, care-log download, one-click demo scenario, plain-English glossary
 - [ ] Project thumbnail set (use `assets/brand/png/og-dark-1200x630.png` if Devpost asks)
 - [ ] **Every team member added** (names/emails): [FILL IN]
 - [ ] Sponsor opt-ins checked on the submit form (GenHacks page currently lists only **Best Use of Deployxa** — Agentboxd/OpenDesign are not listed as prizes)
@@ -24,6 +25,9 @@ Submit by **Dec 26 noon EST** (5-hour buffer). Copy blocks: `devpost-copy.md`.
 - [ ] If real screen capture replaced the reconstruction: confirm `video/CREDITS.md` updated.
 - [ ] Demo video embeds and plays inside the Devpost preview (not just on YouTube).
 - [ ] Click every link in the preview: live URL, repo, video, sponsor sites.
+- [ ] `python -m pytest -q` passes (9 tests) and `cd frontend && npm run build` passes on the exact commit you submit.
+- [ ] In demo mode, the live URL's **Load demo scenario** button fills every section; test **Edit**, **Approve**, **Download care log**, and **Pause Advocate** on the deployed instance.
+- [ ] If deployed against real keys, do one real inbox round-trip before judging; do not leave `DEMO_TOOLS=1` on a live inbox unless intended.
 - [ ] Stats read-back against `docs/impact-stats.md` (no paraphrase drift, no banned composite stat).
 - [ ] No secrets, API keys, or real patient data anywhere in repo, screenshots, or video frames.
 - [ ] `.env` is NOT committed; `.env.example` has all keys blank.
@@ -39,3 +43,4 @@ Submit by **Dec 26 noon EST** (5-hour buffer). Copy blocks: `devpost-copy.md`.
 - [ ] Can a stranger state the one-sentence idea after the video? ("AI agent with its own inbox does the healthcare paperwork; you approve every email.")
 - [ ] Is the security beat visible (Blocked log, "agent never saw this") in both film and gallery?
 - [ ] Does the live URL load the dashboard header with `advocate-dad@homingbox.net`?
+- [ ] Do the new features work on the live URL: editable draft saves, Next step box shows on the action-needed reply, Activity timeline lists events, care log downloads, glossary visible?
