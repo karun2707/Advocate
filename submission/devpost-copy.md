@@ -18,8 +18,8 @@ An AI agent with its own email inbox that handles healthcare admin for caregiver
 
 Healthcare & Environmental
 
-(Sponsor opt-ins at submit time — separate from track: Best Use of Agentboxd,
-Best Use of Deployxa, Best Use of OpenDesign.)
+(Sponsor opt-in at submit time — check the form; the GenHacks page currently
+lists only "Best Use of Deployxa".)
 
 ## Try it link
 
@@ -64,7 +64,7 @@ Physicians and their staff already spend 13 hours per week completing prior auth
 
 ## What Advocate Does
 
-Advocate is an AI agent with its own real email inbox (`advocate-dad@agents.agentboxd.com`). The caregiver describes a goal in plain English — "Dad's pharmacy says the metformin refill needs a prior auth from his cardiologist. Can you handle this?" — and Advocate:
+Advocate is an AI agent with its own real email inbox (`advocate-dad@homingbox.net`). The caregiver describes a goal in plain English — "Dad's pharmacy says the metformin refill needs a prior auth from his cardiologist. Can you handle this?" — and Advocate:
 
 1. **Drafts** the outbound emails (pharmacy, insurer, provider office) in correct administrative language
 2. **Waits** for caregiver approval before sending anything — every draft shows a one-sentence plain-English summary
@@ -74,7 +74,7 @@ Advocate is an AI agent with its own real email inbox (`advocate-dad@agents.agen
 
 ## Why It Needed Its Own Inbox
 
-A real email identity is the whole design. Pharmacies and insurers receive mail from one consistent, authenticated address (`advocate-dad@agents.agentboxd.com`). Replies thread correctly. SPF/DKIM/DMARC authentication is handled by Agentboxd's infrastructure. And critically — every inbound message passes through Agentboxd's AI security scoring (`ai:phishing`, `ai:injection-risk`, `ai:needs-human`, `ai:auto-reply`) before the agent reads it. Flagged mail is withheld at the key level: the agent sees sender and date only, never the body. A malicious "ignore previous instructions" payload in a fake insurance reply cannot hijack the agent, because the agent literally cannot read it.
+A real email identity is the whole design. Pharmacies and insurers receive mail from one consistent, authenticated address (`advocate-dad@homingbox.net`). Replies thread correctly. SPF/DKIM/DMARC authentication is handled by Agentboxd's infrastructure. And critically — every inbound message passes through Agentboxd's AI security scoring (`ai:phishing`, `ai:injection-risk`, `ai:needs-human`, `ai:auto-reply`) before the agent reads it. Flagged mail is withheld at the key level: the agent sees sender and date only, never the body. A malicious "ignore previous instructions" payload in a fake insurance reply cannot hijack the agent, because the agent literally cannot read it.
 
 ## Safety Design — translate, never diagnose
 

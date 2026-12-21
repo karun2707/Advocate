@@ -28,7 +28,7 @@ no support.
 ## What Advocate Does
 
 Advocate is an AI agent with its own real email inbox
-(`advocate-dad@agents.agentboxd.com`). The caregiver describes a goal in plain
+(`advocate-dad@homingbox.net`). The caregiver describes a goal in plain
 English — "Dad's pharmacy says the metformin refill needs a prior auth from
 his cardiologist. Can you handle this?" — and Advocate:
 

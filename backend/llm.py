@@ -22,17 +22,29 @@ def chat(system: str, messages: list[dict]) -> str:
     """
     provider = LLM_PROVIDER
     if provider == "claude":
-        return _claude(system, messages)
+        raw = _claude(system, messages)
     elif provider == "gemini":
-        return _gemini(system, messages)
+        raw = _gemini(system, messages)
     elif provider == "ollama":
-        return _ollama(system, messages)
+        raw = _ollama(system, messages)
     elif provider == "demo":
-        return _demo(messages)
+        raw = _demo(messages)
     else:
         raise ValueError(
             f"Unknown LLM_PROVIDER: {provider!r}. Use 'claude', 'gemini', 'ollama', or 'demo'."
         )
+    return _strip_json_fences(raw)
+
+
+def _strip_json_fences(text: str) -> str:
+    """Remove ```json ... ``` fences some models add around JSON."""
+    t = (text or "").strip()
+    if t.startswith("```"):
+        t = t.split("\n", 1)[1] if "\n" in t else t
+        if t.endswith("```"):
+            t = t[:-3]
+        t = t.strip()
+    return t
 
 
 def _claude(system: str, messages: list[dict]) -> str:
@@ -40,8 +52,8 @@ def _claude(system: str, messages: list[dict]) -> str:
 
     client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
     resp = client.messages.create(
-        model="claude-opus-4-5",
-        max_tokens=1024,
+        model=os.getenv("ANTHROPIC_MODEL", "claude-opus-4-5"),
+        max_tokens=2048,
         system=system,
         messages=messages,  # Claude accepts this format natively
     )

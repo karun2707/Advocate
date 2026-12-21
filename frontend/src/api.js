@@ -20,5 +20,6 @@ export const api = {
   approveDraft: (draftId) => client.post(`/api/drafts/${draftId}/approve`).then((r) => r.data),
   discardDraft: (draftId) => client.delete(`/api/drafts/${draftId}`).then((r) => r.data),
   getInbox: () => client.get('/api/inbox').then((r) => r.data),
+  getConfig: () => client.get('/api/config').then((r) => r.data),
   pauseAdvocate: () => client.post('/api/pause').then((r) => r.data),
 }

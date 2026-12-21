@@ -16,6 +16,7 @@ import httpx
 BASE_URL = "https://api.agentboxd.com/v1"
 
 _PAUSED = False  # demo-mode kill-switch state (live mode: Agentboxd enforces)
+_WEBHOOK_SECRET: str | None = None  # runtime secret returned by POST /v1/webhooks
 
 
 class RecipientBlockedError(Exception):
@@ -46,8 +47,8 @@ def get_or_create_inbox() -> dict:
     """
     if _demo():
         username = os.getenv("AGENTBOXD_INBOX_USERNAME") or "advocate-dad"
-        print(f"[DEMO MODE] No AGENTBOXD_API_KEY — using local inbox {username}@agents.agentboxd.com")
-        return {"id": "dev-inbox-local", "address": f"{username}@agents.agentboxd.com"}
+        print(f"[DEMO MODE] No AGENTBOXD_API_KEY — using local inbox {username}@homingbox.net")
+        return {"id": "dev-inbox-local", "address": f"{username}@homingbox.net"}
     username = os.getenv("AGENTBOXD_INBOX_USERNAME")
     client_id = os.getenv("AGENTBOXD_CLIENT_ID")
     r = httpx.post(
@@ -60,6 +61,15 @@ def get_or_create_inbox() -> dict:
         inbox = r.json()
         print(f"Inbox ready: {inbox.get('address')}")
         return inbox
+    # Inbox-scoped keys cannot create inboxes (403). Fall back to the inbox
+    # the key is scoped to, so a scoped key still works.
+    if r.status_code == 403:
+        r2 = httpx.get(f"{BASE_URL}/inboxes", headers=_headers(), timeout=30)
+        if r2.status_code == 200:
+            inboxes = r2.json().get("data", [])
+            if inboxes:
+                print(f"Inbox ready: {inboxes[0].get('address')}")
+                return inboxes[0]
     # A backend without a working inbox is not Advocate — fail loudly.
     raise RuntimeError(f"Failed to create inbox: {r.status_code} {r.text}")
 
@@ -73,16 +83,23 @@ def send_email(inbox_id: str, to: str, subject: str, body: str, idempotency_key:
         return {"id": f"demo-{idempotency_key}", "status": "demo"}
     headers = {**_headers(), "Idempotency-Key": idempotency_key}
     r = httpx.post(
-        f"{BASE_URL}/inboxes/{inbox_id}/messages",
+        f"{BASE_URL}/inboxes/{inbox_id}/messages/send",
         headers=headers,
-        json={"to": [to], "subject": subject, "text": body},  # "to" is an array
+        json={"to": [to], "subject": subject, "text": body},
         timeout=30,
     )
-    if r.status_code == 422 and "recipient_blocked" in r.text:
+    err_code = ""
+    try:
+        err_code = (r.json().get("error") or {}).get("code", "")
+    except Exception:
+        pass
+    if (r.status_code == 422 and err_code == "recipient_blocked") or (
+        r.status_code == 422 and "recipient_blocked" in r.text
+    ):
         raise RecipientBlockedError(r.text)
-    if r.status_code == 423:
+    if r.status_code == 423 or err_code == "inbox_paused":
         raise InboxPausedError(r.text)
-    if r.status_code not in (200, 201):
+    if r.status_code not in (200, 201, 202):
         raise RuntimeError(f"Send failed: {r.status_code} {r.text}")
     return r.json()
 
@@ -101,7 +118,20 @@ def get_unread_messages(inbox_id: str) -> list:
         print(f"Poll error: {r.status_code} {r.text}")
         return []
     data = r.json()
-    return data.get("messages", data) if isinstance(data, dict) else data
+    if isinstance(data, dict):
+        return data.get("data", [])
+    return data
+
+
+def get_message(message_id: str) -> dict:
+    """Fetch one message (used for envelope webhooks). Returns {} on error."""
+    if _demo():
+        return {}
+    r = httpx.get(f"{BASE_URL}/messages/{message_id}", headers=_headers(), timeout=30)
+    if r.status_code != 200:
+        print(f"get_message warning: {r.status_code} {r.text}")
+        return {}
+    return r.json()
 
 
 def mark_read(inbox_id: str, message_id: str) -> None:
@@ -109,7 +139,7 @@ def mark_read(inbox_id: str, message_id: str) -> None:
     if _demo():
         return
     r = httpx.patch(
-        f"{BASE_URL}/inboxes/{inbox_id}/messages/{message_id}",
+        f"{BASE_URL}/messages/{message_id}",
         headers=_headers(),
         json={"is_read": True},
         timeout=30,
@@ -134,23 +164,48 @@ def pause_inbox(inbox_id: str) -> None:
 def register_webhook(url: str, inbox_id: str) -> dict:
     """Register a webhook for real-time delivery (Phase 3).
 
-    payload="envelope" sends the full message content in the POST, so the
-    handler can route in a single call (no separate fetch needed).
+    payload="envelope" sends ids, addresses, subject and labels only (no body).
+    The handler fetches the message by id, so screened mail arrives with its
+    text while held/unscreened mail arrives with content withheld.
     """
+    global _WEBHOOK_SECRET
     if _demo():
         print(f"[DEMO] Would register webhook {url} for inbox {inbox_id}")
         return {"id": "wh-demo", "url": url, "events": ["message.received", "message.enriched", "message.released"], "status": "demo"}
+    # Reuse an existing webhook for the same URL so restarts/deploys don't
+    # pile up duplicate registrations.
+    try:
+        existing = httpx.get(f"{BASE_URL}/webhooks", headers=_headers(), timeout=30)
+        if existing.status_code == 200:
+            for wh in existing.json().get("data", []):
+                if wh.get("url") == url and inbox_id in (wh.get("inbox_ids") or []):
+                    print(f"Webhook already registered: {wh.get('id')}")
+                    return wh
+    except Exception:
+        pass
+    payload = {
+        "url": url,
+        "events": ["message.received", "message.enriched", "message.released"],
+        "inbox_ids": [inbox_id],
+        "payload": "envelope",
+    }
+    secret = os.getenv("WEBHOOK_SECRET", "").strip()
+    if secret:
+        payload["secret"] = secret
     r = httpx.post(
         f"{BASE_URL}/webhooks",
         headers=_headers(),
-        json={
-            "url": url,
-            "events": ["message.received", "message.enriched", "message.released"],
-            "inbox_ids": [inbox_id],
-            "payload": "envelope",
-        },
+        json=payload,
         timeout=30,
     )
     if r.status_code not in (200, 201):
         raise RuntimeError(f"Webhook registration failed: {r.status_code} {r.text}")
-    return r.json()
+    data = r.json()
+    if data.get("secret"):
+        _WEBHOOK_SECRET = data["secret"]
+    return data
+
+
+def webhook_secret() -> str:
+    """The HMAC secret for verifying webhook signatures."""
+    return _WEBHOOK_SECRET or os.getenv("WEBHOOK_SECRET", "").strip()

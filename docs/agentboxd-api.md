@@ -13,7 +13,7 @@ curl -s https://api.agentboxd.com/v1/inboxes \
   -H "Authorization: Bearer $AGENTBOXD_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"username":"advocate-dad","client_id":"advocate-dad-v1"}'
-# Returns: {"id":"...","address":"advocate-dad@agents.agentboxd.com",...}
+# Returns: {"id":"...","address":"advocate-dad@homingbox.net",...}
 ```
 
 Pass a `client_id` and a restarted agent gets its own inbox back instead of a
@@ -26,7 +26,7 @@ from agentboxd import Agentboxd
 
 mr = Agentboxd()  # reads AGENTBOXD_API_KEY
 inbox = mr.inboxes.create(client_id="advocate-dad-v1")
-print(inbox["address"])  # advocate-dad@agents.agentboxd.com
+print(inbox["address"])  # advocate-dad@homingbox.net
 
 msg = mr.messages.wait(inbox["id"], timeout=60)
 mr.messages.reply(inbox["id"], msg["id"], text="Thanks, on it.")
@@ -35,23 +35,33 @@ mr.messages.reply(inbox["id"], msg["id"], text="Thanks, on it.")
 ## Send a message
 
 ```bash
-curl -X POST https://api.agentboxd.com/v1/agents/<agent-id>/messages \
+curl -X POST https://api.agentboxd.com/v1/inboxes/<inbox-id>/messages/send \
   -H "Authorization: Bearer <agent-key>" \
   -H "Idempotency-Key: task-4021-email-1" \
   -H "Content-Type: application/json" \
   -d '{"to":["pharmacy@example.com"],"subject":"Prior Auth Follow-up","text":"..."}'
+# Returns 202 {"status":"queued",...}
 ```
 
 The `Idempotency-Key` header ensures the message is sent exactly once across
 client retries — use task ID + attempt number as the key
 (e.g. `draft-{id}-attempt-1`).
 
-## Read inbound messages
+## Read inbound messages / mark read
 
 ```bash
 curl -s "https://api.agentboxd.com/v1/inboxes/$INBOX_ID/messages?direction=inbound&is_read=false&limit=10" \
   -H "Authorization: Bearer $AGENTBOXD_API_KEY"
+# Returns { "data": [...], "next_cursor": ... }
+
+curl -s -X PATCH "https://api.agentboxd.com/v1/messages/$MESSAGE_ID" \
+  -H "Authorization: Bearer $AGENTBOXD_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"is_read":true}'
 ```
+
+Default inbox domain is `homingbox.net`; `agents.agentboxd.com` no longer
+issues new inboxes (`400 invalid_domain`).
 
 Filter by label: `GET /v1/inboxes/:id/messages?labels=ai:billing,ai:urgent`
 (a message must have every label listed).
@@ -63,13 +73,21 @@ curl -X POST https://api.agentboxd.com/v1/webhooks \
   -H "Authorization: Bearer $AGENTBOXD_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "url": "<your-deployxa-webhook-url>",
+    "url": "https://<your-host>/webhooks/agentboxd",
     "events": ["message.received", "message.enriched", "message.released"],
     "inbox_ids": ["<inbox-id>"],
-    "payload": "envelope"
+    "payload": "envelope",
+    "secret": "<16-256 char secret>"
   }'
 ```
 
+- The POST body has `type` (e.g. `message.enriched`), not `event`.
+- `payload: "envelope"` sends only ids, addresses, subject and labels — no
+  body. The app fetches `GET /v1/messages/:id`; held/unscreened mail comes
+  back with content withheld (`withheld` field).
+- Signature: `X-Mailroom-Timestamp` + `X-Mailroom-Signature` where signature
+  is `hex(HMAC-SHA256(secret, "<timestamp>.<raw body>"))`; reject timestamps
+  over 300s old. `backend/main.py` verifies this.
 - `message.received` fires first, **without** `ai:*` labels — do not act on it.
 - `message.enriched` fires after the AI scoring layer runs — **act on this one**.
 - `message.released` fires when a held message is cleared by a human.

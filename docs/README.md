@@ -8,7 +8,7 @@ human approval and every inbound email screened for phishing and
 prompt-injection before the agent ever sees it.
 
 > Framing: an adult child managing care for an aging parent.
-> Inbox: `advocate-dad@agents.agentboxd.com`
+> Inbox: `advocate-dad@homingbox.net`
 > Hard scope: **translate, never diagnose; escalate urgency verbatim.**
 
 ## What's in this folder

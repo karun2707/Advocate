@@ -22,6 +22,7 @@ import os
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import agent, agentboxd_client
@@ -56,8 +57,31 @@ def startup():
     # Fail to start if the inbox can't be established — a backend without a
     # working inbox is not Advocate.
     inbox = agentboxd_client.get_or_create_inbox()
-    agent.set_inbox(inbox["id"])
+    agent.set_inbox(inbox["id"], inbox.get("address"))
+    # Optional: auto-register the webhook when PUBLIC_URL is set (live mode).
+    public_url = os.getenv("PUBLIC_URL", "").strip().rstrip("/")
+    if public_url and not agentboxd_client._demo():
+        try:
+            agentboxd_client.register_webhook(
+                f"{public_url}/webhooks/agentboxd", inbox["id"]
+            )
+        except Exception as e:
+            print(f"Webhook registration skipped (polling still works): {e}")
     threading.Thread(target=_poll_loop, daemon=True).start()
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "inbox_address": agent.INBOX_ADDRESS}
+
+
+@app.get("/api/config")
+def config():
+    return {
+        "inbox_address": agent.INBOX_ADDRESS,
+        "demo_mode": agentboxd_client._demo(),
+        "llm_provider": os.getenv("LLM_PROVIDER", "claude").lower(),
+    }
 
 
 class GoalRequest(BaseModel):
@@ -124,22 +148,26 @@ def pause():
 
 
 def _verify_signature(request: Request, raw_body: bytes) -> bool:
-    """HMAC-SHA256 verification over the RAW body bytes (constant-time).
+    """Agentboxd webhook signature verification.
 
-    ⚠️ Verify the exact header name + algorithm against Agentboxd docs.
+    X-Mailroom-Signature = hex(HMAC-SHA256(secret, "<timestamp>.<raw body>"))
+    with X-Mailroom-Timestamp (unix seconds). Rejects timestamps >300s off.
     Skipped in dev when WEBHOOK_SECRET is not set.
     """
-    secret = os.getenv("WEBHOOK_SECRET", "")
+    secret = agentboxd_client.webhook_secret()
     if not secret:
         return True
-    sig = (
-        request.headers.get("X-Agentboxd-Signature")
-        or request.headers.get("X-Webhook-Signature")
-        or ""
-    )
-    if sig.startswith("sha256="):
-        sig = sig[len("sha256="):]
-    expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
+    timestamp = request.headers.get("X-Mailroom-Timestamp", "")
+    sig = request.headers.get("X-Mailroom-Signature", "")
+    if not timestamp or not sig:
+        return False
+    try:
+        if abs(time.time() - int(timestamp)) > 300:
+            return False
+    except ValueError:
+        return False
+    signed = timestamp.encode() + b"." + raw_body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
     return hmac.compare_digest(sig, expected)
 
 
@@ -147,7 +175,7 @@ def _verify_signature(request: Request, raw_body: bytes) -> bool:
 async def webhook(request: Request):
     """Agentboxd pushes inbound events here (Phase 3).
 
-    Always returns 200 (except a bad signature) so Agentboxd doesn't retry.
+    Returns 200 (except a bad signature) so Agentboxd doesn't retry.
     Only message.enriched is routed — it fires after AI scoring, with labels.
     """
     raw_body = await request.body()  # raw bytes BEFORE any JSON parsing
@@ -157,16 +185,39 @@ async def webhook(request: Request):
         raise HTTPException(status_code=401, detail="Invalid signature")
 
     payload = json.loads(raw_body) if raw_body else {}
-    event = payload.get("event")
+    event = payload.get("type") or payload.get("event")
 
     if event == "message.enriched":
+        # Full payload has data.message; envelope payload has data.message_id
+        # only, so fetch the message (held/unscreened mail comes back with its
+        # content withheld — the body never reaches the agent).
+        data = payload.get("data") or {}
+        if not data.get("message") and data.get("message_id"):
+            msg = agentboxd_client.get_message(data["message_id"])
+            if not msg:
+                return {"event": event, "status": "message_unavailable"}
+            msg.setdefault("from", data.get("from"))
+            msg.setdefault("subject", data.get("subject"))
+            if data.get("labels"):
+                msg.setdefault("labels", data["labels"])
+            payload = {**payload, "data": {**data, "message": msg}}
         processed = agent.handle_enriched_message(payload)
         return {"status": "processed", "id": processed.id if processed else None}
     if event == "message.received":
         print("Message received, awaiting enrichment")
     elif event == "message.released":
-        msg = payload.get("data", {}).get("message", {})
-        print(f"Message released from hold: {msg.get('id')}")
+        data = payload.get("data", {})
+        msg = data.get("message", {})
+        print(f"Message released from hold: {msg.get('id') or data.get('message_id')}")
+    elif event == "webhook.test":
+        return {"event": event, "status": "test_ok"}
     else:
         print(f"Unhandled event type: {event}")
     return {"event": event, "status": "acknowledged"}
+
+
+# Serve the built React dashboard when present (single-service deploy).
+# API and webhook routes are registered above, so they take priority.
+_DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if _DIST_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(_DIST_DIR), html=True), name="frontend")

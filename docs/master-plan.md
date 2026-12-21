@@ -10,7 +10,7 @@
 - Get API key from dashboard
 - Confirm base URL: `https://api.agentboxd.com`
 - Redeem code **GENHACKS-2026** for 30-day Builder plan (ages 16+, expires Jan 15 2027)
-- Verify inbox address format: `username@agents.agentboxd.com`
+- Verify inbox address format: `username@homingbox.net`
 - Note: pass a `client_id` and a restarted agent gets its own inbox back instead of a new one — critical for hackathon restarts
 
 ### 0.2 LLM Providers

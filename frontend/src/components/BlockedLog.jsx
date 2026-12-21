@@ -5,7 +5,7 @@ import React from 'react'
 // "Content withheld" statement. The body was never stored (Phase 3
 // block_message) and must never be rendered — no <details>, no toggle.
 function BlockedCard({ m }) {
-  const injection = m.blocked_reason === 'ai:injection-risk'
+  const injection = m.blocked_reason === 'ai:injection-risk' || m.blocked_reason === 'local:injection-risk'
   const color = injection ? '#7c3aed' : '#dc2626'
   const tint = injection ? '#faf5ff' : '#fef2f2'
   return (

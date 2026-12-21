@@ -7,9 +7,9 @@ import InboxView from './components/InboxView.jsx'
 import BlockedLog from './components/BlockedLog.jsx'
 import UrgentAlertBanner from './components/UrgentAlertBanner.jsx'
 
-// The Agentboxd inbox address — the caregiver gives this to pharmacies and
-// insurers, and it proves on screen that this is a real Agentboxd inbox.
-const INBOX_ADDRESS = 'advocate-dad@agents.agentboxd.com'
+// Fallback while /api/config loads. The real inbox address comes from the
+// backend (Agentboxd returns the actual address; domain may be homingbox.net).
+const DEFAULT_INBOX_ADDRESS = 'advocate-dad@homingbox.net'
 
 const byNewest = (a, b) => (b.created_at || '').localeCompare(a.created_at || '')
 
@@ -22,6 +22,7 @@ export default function App() {
   const [pauseError, setPauseError] = useState(null)
   const [acknowledgedIds, setAcknowledgedIds] = useState(() => new Set())
   const [lastRefreshedAt, setLastRefreshedAt] = useState(null)
+  const [inboxAddress, setInboxAddress] = useState(DEFAULT_INBOX_ADDRESS)
 
   // Stable reference (empty deps) — safe inside setInterval, no stale closure.
   const refresh = useCallback(async () => {
@@ -43,6 +44,13 @@ export default function App() {
     const t = setInterval(refresh, 5000)
     return () => clearInterval(t)
   }, [refresh, paused])
+
+  // Load the real inbox address once at startup.
+  useEffect(() => {
+    api.getConfig()
+      .then((c) => { if (c.inbox_address) setInboxAddress(c.inbox_address) })
+      .catch(() => {})
+  }, [])
 
   async function handlePause() {
     setPausing(true)
@@ -76,7 +84,7 @@ export default function App() {
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
         <div>
           <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>🩺 Advocate</h1>
-          <p style={{ fontSize: 14, color: '#666', margin: '4px 0 0' }}>{INBOX_ADDRESS}</p>
+          <p style={{ fontSize: 14, color: '#666', margin: '4px 0 0' }}>{inboxAddress}</p>
         </div>
         <button
           onClick={handlePause}

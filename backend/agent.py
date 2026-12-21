@@ -21,11 +21,13 @@ _inbound: dict[str, InboundMessage] = {}
 _processed_ids: set[str] = set()  # belt-and-suspenders dedup (mark_read can fail)
 
 INBOX_ID: str | None = None  # set once at startup via set_inbox()
+INBOX_ADDRESS: str | None = None
 
 
-def set_inbox(inbox_id: str) -> None:
-    global INBOX_ID
+def set_inbox(inbox_id: str, address: str | None = None) -> None:
+    global INBOX_ID, INBOX_ADDRESS
     INBOX_ID = inbox_id
+    INBOX_ADDRESS = address
 
 
 def _now() -> str:
@@ -141,16 +143,19 @@ def poll_new_messages() -> None:
         return
 
     for raw in raw_messages:
+        if not isinstance(raw, dict):
+            continue
         raw_id = raw.get("id")
         try:
-            handle_inbound(raw)  # dedups internally via _processed_ids
+            route_inbound(raw)  # dedups and applies the security gate
         except Exception as e:
             print(f"handle_inbound error for {raw_id}: {e}")
             continue
-        try:
-            agentboxd_client.mark_read(INBOX_ID, raw_id)
-        except Exception as e:
-            print(f"mark_read warning for {raw_id}: {e}")
+        if raw_id:
+            try:
+                agentboxd_client.mark_read(INBOX_ID, raw_id)
+            except Exception as e:
+                print(f"mark_read warning for {raw_id}: {e}")
 
 
 # --- field extraction helpers ------------------------------------------------
@@ -182,11 +187,6 @@ def handle_inbound(raw_message: dict) -> InboundMessage | None:
     subject = raw_message.get("subject", "")
     body = _extract_body(raw_message)
     msg_id = str(uuid.uuid4())
-
-    # TODO Phase 3: check Agentboxd security labels here
-    # IF labels contain ai:injection-risk OR ai:phishing → block
-    # IF labels contain ai:needs-human → route to review queue
-    # Only reach translation logic if none of the above triggered
 
     # No text content -> cannot translate; route to a human.
     if body is None:
@@ -263,8 +263,10 @@ def handle_inbound(raw_message: dict) -> InboundMessage | None:
     _processed_ids.add(agentboxd_id)
 
     # Case 3 — suggested follow-up draft (loops back to the approval queue).
+    # Never draft a reply to an auto-responder (two bots would loop forever).
+    labels = [l.lower() for l in _extract_labels(raw_message)]
     suggested = parsed.get("suggested_draft")
-    if suggested:
+    if suggested and "ai:auto-reply" not in labels:
         create_suggested_follow_up(suggested, msg_id)
 
     return inbound
@@ -276,13 +278,18 @@ def get_all_inbound() -> list[InboundMessage]:
 
 # --- 3.3 security routing (webhook path) -------------------------------------
 def _extract_message(payload: dict) -> dict:
-    """Pull the message object out of an 'envelope' webhook payload.
+    """Pull the message object out of a webhook payload.
 
-    The exact path varies by payload format version — handle both
-    payload["data"]["message"] and payload["message"].
+    Handles full payloads (data.message), envelope payloads (data.message_id
+    + metadata) and legacy test payloads (payload.message).
     """
     data = payload.get("data") or {}
-    return data.get("message") or payload.get("message") or payload
+    msg = data.get("message") or payload.get("message")
+    if msg:
+        return msg
+    if data.get("message_id"):
+        return {"id": data["message_id"], **{k: data.get(k) for k in ("from", "subject", "labels") if k in data}}
+    return payload
 
 
 def _extract_labels(raw: dict) -> list[str]:
@@ -303,30 +310,60 @@ def handle_enriched_message(payload: dict) -> InboundMessage | None:
     """Route one enriched message by its Agentboxd security labels.
 
     This is the Phase 3 gate that sits BEFORE handle_inbound(). The most
-    severe label wins. Blocked content is never passed to the LLM.
+    severe outcome wins. Blocked content is never passed to the LLM.
     """
     raw_message = _extract_message(payload)
     labels = _extract_labels(raw_message)
-    agentboxd_id = raw_message.get("id")
+    agentboxd_id = raw_message.get("id") or raw_message.get("message_id")
     sender = _extract_sender(raw_message)
     subject = raw_message.get("subject", "")
     print(f"Enriched message received: id={agentboxd_id}, from={sender}, labels={labels}")
+    return route_inbound(raw_message)
 
-    # Belt-and-suspenders dedup (webhook + polling overlap, retries).
-    if agentboxd_id in _processed_ids:
-        print(f"Duplicate webhook delivery for {agentboxd_id} — skipping")
+
+def route_inbound(raw_message: dict) -> InboundMessage | None:
+    """Single security gate used by BOTH the webhook and the polling path.
+
+    Order matters — most severe outcome first:
+      1. hostile label or withheld/held mail -> block (body never read)
+      2. ai:needs-human, pending, unscreened, or unscored -> human review
+      3. clean, scored mail -> translation pipeline
+    """
+    agentboxd_id = raw_message.get("id") or raw_message.get("message_id")
+    if agentboxd_id and agentboxd_id in _processed_ids:
+        print(f"Duplicate delivery for {agentboxd_id} — skipping")
         return None
 
-    # Order matters — most severe first. An email can carry both labels;
-    # log the more technically specific one (injection-risk) as the reason.
+    labels = [str(l).lower() for l in _extract_labels(raw_message)]
+    screening = raw_message.get("screening")
+    screening = screening if isinstance(screening, dict) else {}
+    state = str(screening.get("state") or "").lower()
+    withheld = raw_message.get("withheld")
+
+    # 1. Hostile or held mail: hard block, body never extracted.
+    if "local:injection-risk" in labels:
+        return block_message(raw_message, "local:injection-risk")
     if "ai:injection-risk" in labels:
         return block_message(raw_message, "ai:injection-risk")
-    if "ai:phishing" in labels:
+    if "ai:phishing" in labels or "dmarc-fail" in labels:
         return block_message(raw_message, "ai:phishing")
+    if withheld or state == "held":
+        return block_message(raw_message, "ai:phishing")
+
+    # 2. Needs a person, or the security check did not finish/run.
     if "ai:needs-human" in labels:
         return queue_for_human_review(raw_message)
+    if state == "pending" or "unscreened" in labels:
+        return queue_for_human_review(raw_message)
+    # Released mail was cleared by a person — process it even if unscored.
+    if state != "released":
+        if screening.get("reason") in ("ai_off", "not_available"):
+            return queue_for_human_review(raw_message)
+        ai = raw_message.get("ai")
+        if isinstance(ai, dict) and not ai.get("enriched_at"):
+            return queue_for_human_review(raw_message)
 
-    # ai:auto-reply or no security labels: safe to process (Phase 2 pipeline).
+    # 3. Clean and scored: translate.
     return handle_inbound(raw_message)
 
 
@@ -340,21 +377,22 @@ def block_message(raw_message: dict, reason: str) -> InboundMessage:
     # is that the content never reaches application code.
     inbound = InboundMessage(
         id=msg_id,
-        agentboxd_message_id=agentboxd_id,
+        agentboxd_message_id=agentboxd_id or msg_id,
         from_address=sender,
         subject=subject,
         plain_summary=None,
         blocked_reason=reason,
         status=MessageStatus.BLOCKED,
         raw_body=None,  # explicitly null — body never stored
-                created_at=_now(),
-        )
+        created_at=_now(),
+    )
     _inbound[msg_id] = inbound
-    _processed_ids.add(agentboxd_id)
-    try:
-        agentboxd_client.mark_read(INBOX_ID, agentboxd_id)
-    except Exception as e:
-        print(f"mark_read warning for {agentboxd_id}: {e}")
+    if agentboxd_id:
+        _processed_ids.add(agentboxd_id)
+        try:
+            agentboxd_client.mark_read(INBOX_ID, agentboxd_id)
+        except Exception as e:
+            print(f"mark_read warning for {agentboxd_id}: {e}")
     print(f"BLOCKED: message {agentboxd_id} from {sender} — reason: {reason}")
     print(f"Subject: {subject}")
     print("Agent never saw content.")
@@ -384,11 +422,12 @@ def queue_for_human_review(raw_message: dict) -> InboundMessage:
                 created_at=_now(),
         )
     _inbound[msg_id] = inbound
-    _processed_ids.add(agentboxd_id)
-    try:
-        agentboxd_client.mark_read(INBOX_ID, agentboxd_id)
-    except Exception as e:
-        print(f"mark_read warning for {agentboxd_id}: {e}")
+    if agentboxd_id:
+        _processed_ids.add(agentboxd_id)
+        try:
+            agentboxd_client.mark_read(INBOX_ID, agentboxd_id)
+        except Exception as e:
+            print(f"mark_read warning for {agentboxd_id}: {e}")
     print(f"NEEDS HUMAN: message {agentboxd_id} from {sender} queued for review")
     return inbound
 

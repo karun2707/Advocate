@@ -14,7 +14,7 @@ Submit by **Dec 26 noon EST** (5-hour buffer). Copy blocks: `devpost-copy.md`.
 - [ ] Gallery images uploaded in order (banner, before-after, architecture, dashboard-real, stats)
 - [ ] Project thumbnail set (use `assets/brand/png/og-dark-1200x630.png` if Devpost asks)
 - [ ] **Every team member added** (names/emails): [FILL IN]
-- [ ] Sponsor opt-ins checked: Best Use of Agentboxd · Best Use of Deployxa · Best Use of OpenDesign
+- [ ] Sponsor opt-ins checked on the submit form (GenHacks page currently lists only **Best Use of Deployxa** — Agentboxd/OpenDesign are not listed as prizes)
 
 ## Before you hit submit
 
@@ -38,4 +38,4 @@ Submit by **Dec 26 noon EST** (5-hour buffer). Copy blocks: `devpost-copy.md`.
 
 - [ ] Can a stranger state the one-sentence idea after the video? ("AI agent with its own inbox does the healthcare paperwork; you approve every email.")
 - [ ] Is the security beat visible (Blocked log, "agent never saw this") in both film and gallery?
-- [ ] Does the live URL load the dashboard header with `advocate-dad@agents.agentboxd.com`?
+- [ ] Does the live URL load the dashboard header with `advocate-dad@homingbox.net`?

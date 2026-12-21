@@ -7,7 +7,8 @@ gated by human approval. Every inbound email is screened for phishing and
 prompt-injection before the agent ever sees it. **Translate, never diagnose.**
 
 > Framing: an adult child managing care for an aging parent.
-> Inbox: `advocate-dad@agents.agentboxd.com`
+> Inbox: the real address is created by Agentboxd at startup (default domain
+> `homingbox.net`, e.g. `advocate-dad@homingbox.net`) and shown in the header.
 
 Full plan, stats, API reference, and Devpost copy live in [`docs/`](docs/).
 
@@ -24,6 +25,17 @@ cd frontend && npm install && npm run dev   # http://localhost:5173
 
 Copy `.env.example` to `.env` and fill in your keys first. The backend loads
 the single root-level `.env`; Vite only reads `VITE_*` variables.
+
+No keys? `LLM_PROVIDER=demo` and a blank `AGENTBOXD_API_KEY` run the full
+flow locally with canned LLM replies and simulated sending.
+
+## Deploy (single service)
+
+The repo has a `Dockerfile`: it builds the React app and FastAPI serves it at
+`/` with the API under `/api`. Set these env vars on the host (e.g. Deployxa):
+`LLM_PROVIDER`, the LLM key, `AGENTBOXD_API_KEY`, `WEBHOOK_SECRET` (16-256
+chars), and `PUBLIC_URL=https://<your-host>` so the webhook is registered
+automatically. `GET /health` returns 200.
 
 ## Layout
 
