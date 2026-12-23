@@ -2,7 +2,7 @@
 
 **An AI agent with its own real email inbox that handles healthcare paperwork for caregivers. Every email is approved by you. Hostile mail is blocked before the agent reads it.**
 
-[![Tests](https://img.shields.io/badge/tests-25%20passed-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-28%20passed-brightgreen)](tests/)
 [![Backend](https://img.shields.io/badge/backend-FastAPI-0E7C7B?logo=fastapi&logoColor=white)](backend/)
 [![Frontend](https://img.shields.io/badge/frontend-React%20%2B%20Vite-2BB3A3?logo=react&logoColor=white)](frontend/)
 [![Inbox](https://img.shields.io/badge/inbox-Agentboxd-0E2233)](https://agentboxd.com)
@@ -87,7 +87,7 @@ An audit trail you can verify and share.
 - **Tamper-evident audit chain** — every timeline event is sealed with a SHA-256 hash of the previous event. `GET /api/activity/verify` checks the chain; the UI shows "Chain verified".
 - **Audit log JSON export** — `GET /api/activity/export` and a Download audit log button return `advocate-audit-log.json` with export time, chain verification, and every event.
 - **Care-log export** — `GET /api/export` downloads a plain-text record you can share with family or a doctor. Blocked content is excluded.
-- **Weekly summary + print** — "What Advocate did (last 7 days)" lists highlights from the hash-chained events, plus a rough admin-time-back estimate with its rates printed on screen. "This week at a glance" shows pending items, open tasks, urgent alerts, blocked mail, and next actions. "Print summary" prints a clean care sheet. Both are labeled as an estimate, not a measured outcome.
+- **Weekly summary + print** — "This week at a glance" shows pending items, open tasks, urgent alerts, blocked mail, and the last 7 days of real counts from the audit log (emails approved, replies translated, hostile mail blocked, appeals and denials drafted, tasks added). Beside them, an admin-time-back estimate with its rates and basis printed on screen. The page says plainly: counts are real, the minutes are not measured. "Print summary" prints a clean care sheet.
 
 ### 5. Run the caregiver's care
 
@@ -119,15 +119,15 @@ Getting a judge or a user to the product in one click.
 
 ### 8. Run and ship it
 
-Getting the product into a judge's hands and onto a deploy target. A demo starts in a minute.
+Getting the product into a judge's hands and onto a deploy target. The demo starts in a minute.
 
-A demo that starts in a minute and deploys like a service.
+The demo starts in a minute.
 
 - **Local demo mode** — no keys needed. The backend simulates the inbox, sends, and polling. Click **Load demo scenario** to fill every dashboard section.
 - **Live services** — set the Agentboxd key and inbox, an LLM provider and key, and `PUBLIC_URL` so the webhook registers itself. The inbox must have the caregiver's recipients on its allow-list.
 - **Docker** — a multi-stage image builds the React dashboard and serves it from FastAPI on `${PORT:-8000}`.
 - **Deployxa** — one service from this repo's Dockerfile, with env vars from the table below. GenHacks note: the only sponsor prize listed on the event page is **Best Use of Deployxa**. See [`docs/competitor-research.md`](docs/competitor-research.md).
-- **CI** — GitHub Actions runs backend compile, all 25 tests in demo mode, and the frontend production build on every push and pull request. It does not deploy; deploying to Deployxa is a manual step.
+- **CI** — GitHub Actions runs backend compile, all 28 tests in demo mode, and the frontend production build on every push and pull request. It does not deploy; deploying to Deployxa is a manual step.
 
 ## Architecture
 

@@ -27,6 +27,21 @@
 ### 0.4 OpenDesign
 - Sign up for OpenDesign / OpenMotion access (for demo video polish, Best Use of OpenDesign prize)
 
+### 0.6 Agentboxd verification checklist (do before building on any endpoint)
+- Run each call in `docs/agentboxd-api.md` once by hand with your real key and paste the actual response into this file.
+- Check the inbox address format, the send path, the unread list shape, and the pause status code.
+- Check that the webhook fires and whether `message.enriched` includes `ai.*` labels.
+- Check held mail: what does the agent see for a withheld message?
+- Record anything that differs from the docs here. Never ship a feature that depends on an unverified endpoint.
+
+### 0.7 Research list for the next feature round (answer before writing code)
+- **Measured time back (done in v1.4).** The weekly digest now counts real actions from the hash-chained audit log and shows that total beside the estimate. The estimate itself still has no measured input, so it stays labeled as an estimate. The next step is to time real actions, or to replace the rates with a measurement taken from actual caregiver use.
+- **Bilingual.** Check what the translation prompt can handle and whether Agentboxd scores non-English mail. Docs warn JEV scoring is checked on English. Decide the scope before promising it.
+- **Attachments.** Check whether `message.enriched` includes attachment metadata and whether the agent key can read a PDF. Decide if PDF extraction is in scope for this build.
+- **Calendar.** Check whether any calendar integration is available without new credentials. If not, keep it as a plan, not a claim.
+- **Voice.** Check the real microphone path on the demo device. Decide after a 10-minute spike, not before.
+- **Accounts.** Decide if per-caregiver login is needed for judging or only for production. A fake login is worse than no login.
+
 ### 0.5 Repo
 - Create GitHub repo (public — Devpost requires code link)
 - Add `.env.example` with all keys listed but values blank

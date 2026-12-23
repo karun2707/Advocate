@@ -17,6 +17,44 @@ ESTIMATE_BASIS = (
 )
 ESTIMATE_NOTE = "Rough estimate, not a measured outcome."
 
+# These counts are real, from Advocate's audit log. The minutes next to them
+# are still an estimate: Advocate has not measured how long an action takes.
+MEASURED_KEYS = (
+    "emails_approved",
+    "replies_translated",
+    "threats_blocked",
+    "appeals_drafted",
+    "denials_decoded",
+    "tasks_added",
+)
+
+
+def _measured_activity(activity: dict) -> dict:
+    """Split the week into real counts and the estimate beside them.
+
+    The counts come from the hash-chained audit log, so they are real
+    actions. The minutes stay an estimate because no one has measured the
+    time per action yet.
+    """
+    counted = {key: activity[key] for key in MEASURED_KEYS}
+    minutes = sum(activity[key] * rate for key, rate in ESTIMATE_MINUTES.items())
+    return {
+        "window_days": activity["window_days"],
+        "source": "hash-chained activity events in the last 7 days",
+        "counts": counted,
+        "total_actions": sum(counted.values()),
+        "note": (
+            "Counts are real events from the last 7 days, from Advocate's audit "
+            "log. The minutes are still an estimate: Advocate has not measured "
+            "how long any one action takes."
+        ),
+        "estimated_minutes": minutes,
+        "estimated_label": _format_minutes(minutes),
+        "estimate_basis": ESTIMATE_BASIS,
+        "estimate_note": ESTIMATE_NOTE,
+        "per_item_minutes": {key: ESTIMATE_MINUTES[key] for key in MEASURED_KEYS},
+    }
+
 
 def format_profile_context(profile) -> str:
     """Turn a CareProfile into one compact context line for LLM prompts."""
@@ -65,8 +103,9 @@ def build_weekly_summary(drafts, messages, tasks, events) -> dict:
     """Plain-language status digest built only from current app state.
 
     The activity block counts hash-chained events from the last 7 days, so the
-    caregiver sees what Advocate actually did. The time figure is an explicit,
-    conservative estimate with its basis printed next to it.
+    caregiver sees what Advocate actually did. That block is a measured count.
+    The time figure stays an explicit estimate with its basis printed next to
+    it, because Advocate has not measured how long any action takes.
     """
     now_dt = datetime.now(timezone.utc)
     now = now_dt.isoformat()
@@ -100,13 +139,20 @@ def build_weekly_summary(drafts, messages, tasks, events) -> dict:
         "tasks_added": count_events("task", "Task added"),
         "tasks_completed": count_events("task", "Task completed"),
     }
-    minutes = sum(activity[key] * rate for key, rate in ESTIMATE_MINUTES.items())
+    measured = _measured_activity(activity)
+    minutes = measured["estimated_minutes"]
     time_back = {
         "minutes": minutes,
         "label": _format_minutes(minutes),
         "basis": ESTIMATE_BASIS,
         "note": ESTIMATE_NOTE,
     }
+    # One note for the screen and the text, so the two never disagree.
+    measured_note = (
+        "Counts are real events from the last 7 days, from Advocate's audit "
+        "log. The minutes are still an estimate: Advocate has not measured "
+        "how long any one action takes."
+    )
 
     highlights: list[str] = []
     if activity["threats_blocked"]:
@@ -192,8 +238,12 @@ def build_weekly_summary(drafts, messages, tasks, events) -> dict:
         "What Advocate did (last 7 days):",
         *[f"- {item}" for item in highlights],
         "",
+        "Measured actions this week: "
+        f"{measured['total_actions']} "
+        f"({measured['source']})",
         f"Estimated admin time back: {time_back['label']} ({time_back['note']})",
         f"Basis: {time_back['basis']}",
+        measured_note,
         "",
         "Next actions:",
     ]
@@ -207,6 +257,7 @@ def build_weekly_summary(drafts, messages, tasks, events) -> dict:
         "activity": activity,
         "highlights": highlights,
         "time_back": time_back,
+        "measured": measured,
         "headline": headline,
         "next_actions": next_actions,
         "text": "\n".join(lines) + "\n",

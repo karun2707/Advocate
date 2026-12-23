@@ -53,7 +53,7 @@ This folder holds the technical material that the README keeps out of the way.
 | `GET` | `/api/activity` | Append-only, hash-chained activity timeline |
 | `GET` | `/api/activity/verify` | Recompute the audit chain → `{valid, count, broken_at}` |
 | `GET` | `/api/activity/export` | Download `advocate-audit-log.json` → `{exported_at, chain, events}` |
-| `GET` | `/api/summary` | Weekly digest: counts, headline, next actions, last-7-days activity highlights, rough time-back estimate, and plain text |
+| `GET` | `/api/summary` | Weekly digest: current counts, headline, next actions, a **measured** last-7-days block (`measured`: counts per action type, `total_actions`, and the estimate `note` plus its basis), the legacy `time_back` estimate, highlights, and plain text |
 | `GET` | `/api/export` | Download `advocate-care-log.txt` (plain text; blocked bodies excluded) |
 | `GET` / `POST` | `/api/tasks` | List tasks / add a task (`title`, optional `detail`) |
 | `PATCH` / `DELETE` | `/api/tasks/{id}` | Toggle done or rename a task / remove a task |
@@ -78,7 +78,7 @@ backend/
   agentboxd_client.py  Agentboxd API client (inbox, send, unread, mark-read, pause, webhook, message fetch)
   audit.py             SHA-256 hash chain over activity events (seal + verify)
   review.py            Draft reasoning trace, deterministic content checks, risk level
-  care.py              Pure helpers: profile context line, weekly digest + activity estimate
+  care.py              Pure helpers: profile context line, weekly digest (real counts + time-back estimate)
   knowledge.py         Goal templates, request-type hints, specialist playbook labels
   storage.py           Optional JSON state snapshot (atomic write, graceful fallback)
   llm.py               One chat() wrapper across Claude, Gemini, Ollama, and demo
@@ -91,12 +91,12 @@ frontend/
   src/components/ui/   ToastHost, SearchFilterBar
   src/styles.css       Brand stylesheet (palette from assets/brand/README.md), responsive + print rules
   src/api.js           All HTTP calls
-tests/                 test_advocate.py (core flows) + test_features.py (extended features) — pytest + TestClient
+tests/                 test_advocate.py (core flows) + test_features.py (extended features, incl. measured counts) — pytest + TestClient
 scripts/screenshot.mjs CDP screenshot helper used for the real dashboard captures
 scripts/make_pdf.mjs   Rebuild the dossier and one-pager PDFs from submission/pdf/*.html via headless Chrome
 scripts/capture_pdf_assets.mjs  Capture the dashboard sections used in the PDFs
 scripts/finalize_pdfs.py  Set PDF metadata, validate page counts, and build the upload zip pack
-.github/workflows/ci.yml  CI: backend compile + 25 tests, frontend npm ci + build
+.github/workflows/ci.yml  CI: backend compile + 28 tests, frontend npm ci + build
 docs/                  Master plan, verified impact stats, system prompt, API notes, competitor research, screenshots, GIFs
 submission/            Devpost copy, checklist, gallery images, dossier + one-pager PDFs, HTML sources in submission/pdf/, upload pack zip
 assets/brand/          Logo, palette, and brand exports
@@ -105,13 +105,13 @@ advocate-genhacks-60s.mp4  The 60-second demo film (render sources live in local
 
 ## Continuous integration
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request. It installs backend requirements plus pytest, compiles `backend/`, runs all 25 tests in demo mode, then runs `npm ci` and `npm run build` in `frontend/` on Node 20. It does not deploy; deploying to Deployxa is still a manual step.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request. It installs backend requirements plus pytest, compiles `backend/`, runs all 28 tests in demo mode, then runs `npm ci` and `npm run build` in `frontend/` on Node 20. It does not deploy; deploying to Deployxa is still a manual step.
 
 ## Verification
 
 What was checked in this repo state:
 
-- `python -m pytest -q` → **25 passed** (API end-to-end in demo mode, including all v1.3 features).
+- `python -m pytest -q` → **28 passed** (API end-to-end in demo mode, including v1.3 and v1.4). Three v1.4 tests check the measured counts, the estimate being labeled as one, and that events older than 7 days are excluded.
 - `python -m compileall -q backend` → clean.
 - `cd frontend && npm run build` → Vite production build passes.
 - Headless Chrome browser checks against the built dashboard and demo data: **17 of 17 passed**, covering the digest highlights and time-back estimate, the risk badge and reasoning trace, urgent and action-needed reply states, audit JSON download with a valid chain, a risky edit that raises the badge, a clean edit that restores it, the initial API-error state with retry, and accessibility wiring.

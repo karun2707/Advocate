@@ -914,6 +914,39 @@ textarea.field {
   color: var(--muted);
 }
 
+.summary-stat-divider {
+  grid-column: 1 / -1;
+  height: 1px;
+  background: var(--line);
+  margin: 2px 0;
+}
+
+.summary-stat-measured {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+}
+
+.summary-stat-measured .summary-stat-value {
+  color: var(--teal);
+}
+
+.summary-count-note {
+  margin: -6px 0 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.summary-measured {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  background: #fff;
+  border: 1px dashed #99f6e4;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #334155;
+}
+
 .summary-subtitle {
   margin: 10px 0 4px;
   font-size: 11px;
@@ -1172,6 +1205,18 @@ textarea.field {
 @media (max-width: 640px) {
   .summary-stats {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .summary-stat-divider {
+    display: none;
+  }
+
+  .summary-stat-measured {
+    grid-column: span 1;
+  }
+
+  .summary-count-note {
+    margin-bottom: 10px;
   }
 
   .profile-grid,
