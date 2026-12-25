@@ -58,6 +58,17 @@ function ReplyCard({ m }) {
       ) : (
         <p className="section-empty">No summary available.</p>
       )}
+      {m.summary_language === 'es' && (
+        <p className="excerpt-note">
+          Spanish summary from a fixed word map, not a translator.
+        </p>
+      )}
+      {m.summary_language === 'es' && m.summary_original && (
+        <details className="details-toggle">
+          <summary>Show English summary</summary>
+          <p className="reply-summary">{m.summary_original}</p>
+        </details>
+      )}
       {m.next_step && (
         <p className="next-step"><strong>Next step:</strong> {m.next_step}</p>
       )}
@@ -87,6 +98,7 @@ export default function InboxView({ messages }) {
       <h2>Replies — in plain English <span className="count">{messages.length}</span></h2>
       <p className="section-note">
         Every reply is summarized, never diagnosed. Urgent clinical language is shown verbatim.
+        A reply that looks non-English is held for you unless Agentboxd clearly scored it.
       </p>
       {messages.length === 0 ? (
         <p className="section-empty">

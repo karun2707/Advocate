@@ -13,7 +13,7 @@ import json
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from . import agentboxd_client, audit, care, knowledge, llm, prompts, review, storage
+from . import agentboxd_client, audit, bilingual, care, knowledge, llm, prompts, review, storage
 from .models import (
     ActivityEvent,
     CareProfile,
@@ -457,18 +457,25 @@ def handle_inbound(raw_message: dict) -> InboundMessage | None:
     # Replies feed with an "Action Needed" badge; its suggested follow-up
     # becomes a pending draft that still needs approval.
     action_needed = bool(parsed.get("action_needed"))
+    # Caregiver-picked summary language. Text only: approval, sending, and
+    # urgency are unchanged.
+    summary_text, summary_lang, summary_original = bilingual.render_summary(
+        parsed.get("plain_summary", ""), _profile.language
+    )
     inbound = InboundMessage(
         id=msg_id,
         agentboxd_message_id=agentboxd_id,
         from_address=sender,
         subject=subject,
-        plain_summary=parsed.get("plain_summary", ""),
+        plain_summary=summary_text,
         action_needed=action_needed,
         next_step=parsed.get("next_step"),
         status=MessageStatus.SENT,
         created_at=_now(),
         labels=labels,
         review_risk="medium" if action_needed else "low",
+        summary_language=summary_lang,
+        summary_original=summary_original,
     )
     _inbound[msg_id] = inbound
     _processed_ids.add(agentboxd_id)
@@ -587,7 +594,11 @@ def route_inbound(raw_message: dict) -> InboundMessage | None:
         if isinstance(ai, dict) and not ai.get("enriched_at"):
             return queue_for_human_review(raw_message)
 
-    # 4. Clean and scored: translate.
+    # 4. Clean and scored mail. A reply that looks non-English needs clear
+    #    scoring evidence; without it, hold for a human. Do not guess.
+    gate = bilingual.language_gate(raw_message)
+    if gate["action"] == "hold":
+        return queue_language_hold(raw_message, gate["inbound_language"])
     return handle_inbound(raw_message)
 
 
@@ -654,6 +665,51 @@ def block_message(raw_message: dict, reason: str) -> InboundMessage:
     print(f"BLOCKED: message {agentboxd_id} from {sender} — reason: {reason}")
     print(f"Subject: {subject}")
     print("Agent never saw content.")
+    return inbound
+
+
+def queue_language_hold(raw_message: dict, language: str = "es") -> InboundMessage:
+    """Hold a non-English reply when Agentboxd did not clearly score it.
+
+    The Agentboxd docs say language scoring is checked on English. Without
+    clear scoring evidence, the caregiver reads the original.
+    """
+    msg_id = str(uuid.uuid4())
+    agentboxd_id = raw_message.get("id") or raw_message.get("message_id")
+    sender = _extract_sender(raw_message)
+    subject = raw_message.get("subject", "")
+    body = _extract_body(raw_message)
+    inbound = InboundMessage(
+        id=msg_id,
+        agentboxd_message_id=agentboxd_id or msg_id,
+        from_address=sender,
+        subject=subject,
+        plain_summary=bilingual.hold_note(),
+        raw_body=body,  # the caregiver reads the original
+        action_needed=True,
+        status=MessageStatus.NEEDS_HUMAN,
+        blocked_reason=bilingual.HOLD_REASON,
+        created_at=_now(),
+        labels=[str(l).lower() for l in _extract_labels(raw_message)],
+        review_risk="medium",
+        summary_language=language,
+    )
+    _inbound[msg_id] = inbound
+    if agentboxd_id:
+        _processed_ids.add(agentboxd_id)
+        try:
+            agentboxd_client.mark_read(INBOX_ID, agentboxd_id)
+        except Exception as e:
+            print(f"mark_read warning for {agentboxd_id}: {e}")
+    _log(
+        "security",
+        "Non-English reply held for human review",
+        f"From {sender}: {subject} (no clear Agentboxd language score)",
+    )
+    print(
+        f"NEEDS HUMAN (language): message {agentboxd_id} from {sender} "
+        "held — no clear language score"
+    )
     return inbound
 
 
@@ -825,7 +881,7 @@ def seed_demo() -> dict:
 
     def add_inbound(mid, sender, subject, summary, status, ago, action_needed=False,
                     next_step=None, raw_body=None, blocked_reason=None, labels=None,
-                    review_risk="low"):
+                    review_risk="low", summary_language="en", summary_original=None):
         msg = InboundMessage(
             id=str(uuid.uuid4()),
             agentboxd_message_id=mid,
@@ -840,6 +896,8 @@ def seed_demo() -> dict:
             created_at=_ago(ago),
             labels=[str(l).lower() for l in (labels or [])],
             review_risk=review_risk,
+            summary_language=summary_language,
+            summary_original=summary_original,
         )
         _inbound[msg.id] = msg
         _processed_ids.add(mid)
@@ -1282,6 +1340,8 @@ def update_profile(data: dict) -> CareProfile:
         if len(meds) > 30:
             raise ValueError("Too many medications")
         cleaned["medications"] = meds
+    if "language" in data and data["language"] is not None:
+        cleaned["language"] = bilingual.normalize_language(data["language"])
     _profile = _profile.model_copy(update={**cleaned, "updated_at": _now()})
     _log("profile", "Care profile updated", _profile.patient_name or "Profile saved")
     return _profile

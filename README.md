@@ -2,7 +2,7 @@
 
 **An AI agent with its own real email inbox that handles healthcare paperwork for caregivers. Every email is approved by you. Hostile mail is blocked before the agent reads it.**
 
-[![Tests](https://img.shields.io/badge/tests-28%20passed-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-34%20passed-brightgreen)](tests/)
 [![Backend](https://img.shields.io/badge/backend-FastAPI-0E7C7B?logo=fastapi&logoColor=white)](backend/)
 [![Frontend](https://img.shields.io/badge/frontend-React%20%2B%20Vite-2BB3A3?logo=react&logoColor=white)](frontend/)
 [![Inbox](https://img.shields.io/badge/inbox-Agentboxd-0E2233)](https://agentboxd.com)
@@ -63,6 +63,7 @@ The whole loop: one goal, several drafts, one queue you control.
 Nothing hides behind insurance jargon, and nothing invents a diagnosis.
 
 - **Reply translation** — real replies become plain English with a concrete **next step**, shown as a blue Next step box.
+- **Bilingual reply summaries** — pick English or Spanish in the care profile. Spanish summaries come from a fixed word map, not a translator, and the English summary stays one click away. A reply that looks non-English is auto-summarized only when Agentboxd clearly scored it; otherwise it is held for a human.
 - **Action Needed badge** — actionable replies stay visible in the feed with an "Action Needed" badge instead of disappearing into a generic review pile.
 - **Urgent escalation** — two paths, same result: the LLM marks a reply urgent, or Agentboxd applies `ai:urgent`. The original text is shown verbatim, never summarized.
 - **Denial letter decoder** — paste a denial letter; get a plain-English summary, insurance terms explained, next steps, and an "appeal likely" flag.
@@ -127,7 +128,7 @@ The demo starts in a minute.
 - **Live services** — set the Agentboxd key and inbox, an LLM provider and key, and `PUBLIC_URL` so the webhook registers itself. The inbox must have the caregiver's recipients on its allow-list.
 - **Docker** — a multi-stage image builds the React dashboard and serves it from FastAPI on `${PORT:-8000}`.
 - **Deployxa** — one service from this repo's Dockerfile, with env vars from the table below. GenHacks note: the only sponsor prize listed on the event page is **Best Use of Deployxa**. See [`docs/competitor-research.md`](docs/competitor-research.md).
-- **CI** — GitHub Actions runs backend compile, all 28 tests in demo mode, and the frontend production build on every push and pull request. It does not deploy; deploying to Deployxa is a manual step.
+- **CI** — GitHub Actions runs backend compile, all 34 tests in demo mode, and the frontend production build on every push and pull request. It does not deploy; deploying to Deployxa is a manual step.
 
 ## Architecture
 
@@ -168,6 +169,7 @@ Advocate assumes email is hostile data.
 - **Two independent gates.** Agentboxd labels are checked by the in-app `route_inbound()` gate on both the polling and webhook paths. A message cannot bypass one path to reach the other.
 - **No body on block.** `block_message()` deliberately never reads `text`, `html`, `body`, or `extracted_text`. Blocked records store sender, subject, and reason only.
 - **Most severe outcome wins.** Blocks beat urgency, urgency beats translation, translation beats nothing.
+- **Language gate.** A reply that looks non-English is held for human review unless Agentboxd shows clear scoring evidence (`ai.enriched_at` or a human release). The Agentboxd docs say language scoring is checked on English, so Advocate does not guess.
 - **Verbatim urgency.** When urgency is detected, the original excerpt is shown next to the 911 message — the LLM is not allowed to summarize it.
 - **Webhook verification.** `POST /webhooks/agentboxd` verifies `X-Mailroom-Timestamp` + `X-Mailroom-Signature` = hex HMAC-SHA256(secret, `"<timestamp>.<raw body>"`), with a 300-second window. Bad signatures get HTTP 401.
 - **No diagnosis.** The system prompt forbids medical advice; admin paperwork only.

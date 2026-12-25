@@ -60,6 +60,9 @@ class InboundMessage(BaseModel):
     created_at: str = ""  # ISO 8601 UTC — lets the frontend sort newest-first
     labels: list[str] = Field(default_factory=list)  # Agentboxd security labels
     review_risk: str = "low"  # low | medium | high — attention level for the caregiver
+    # Bilingual summary. "en" unless the caregiver picked Spanish.
+    summary_language: str = "en"  # en | es
+    summary_original: str | None = None  # English summary kept when translated
 
 
 class ActivityEvent(BaseModel):
@@ -89,6 +92,7 @@ class CareProfile(BaseModel):
     pharmacy: str = ""
     medications: list[str] = Field(default_factory=list)
     notes: str = ""
+    language: str = "en"  # summary language: en | es
     updated_at: str = ""
 
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../../api.js'
+import LanguageSelect from '../LanguageSelect.jsx'
 
 const EMPTY_PROFILE = {
   patient_name: '',
@@ -8,6 +9,7 @@ const EMPTY_PROFILE = {
   pharmacy: '',
   medications: '',
   notes: '',
+  language: 'en',
 }
 
 const EMPTY_CONTACT = { name: '', role: 'other', address: '', phone: '' }
@@ -33,6 +35,7 @@ export default function CareProfilePanel({ profile, contacts, onAction, notify, 
       pharmacy: profile.pharmacy || '',
       medications: (profile.medications || []).join(', '),
       notes: profile.notes || '',
+      language: profile.language || 'en',
     })
   }, [profile?.updated_at])
 
@@ -126,6 +129,7 @@ export default function CareProfilePanel({ profile, contacts, onAction, notify, 
             <label htmlFor="cp-notes">Notes</label>
             <input id="cp-notes" className="field" value={form.notes} onChange={setField('notes')} placeholder="e.g. Lives alone. Prefers phone calls after 5 PM." />
           </div>
+          <LanguageSelect value={form.language} onChange={setField('language')} />
         </div>
         <div className="form-actions">
           <span className="section-note" style={{ margin: 0 }}>

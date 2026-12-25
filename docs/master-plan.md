@@ -36,7 +36,7 @@
 
 ### 0.7 Research list for the next feature round (answer before writing code)
 - **Measured time back (done in v1.4).** The weekly digest now counts real actions from the hash-chained audit log and shows that total beside the estimate. The estimate itself still has no measured input, so it stays labeled as an estimate. The next step is to time real actions, or to replace the rates with a measurement taken from actual caregiver use.
-- **Bilingual.** Check what the translation prompt can handle and whether Agentboxd scores non-English mail. Docs warn JEV scoring is checked on English. Decide the scope before promising it.
+- **Bilingual (done in v1.5, with one open check).** `language_map.py` holds a fixed Spanish word map (not a translator). `bilingual.py` adds the language gate: a reply that looks non-English is summarized only when Agentboxd shows clear scoring evidence (`ai.enriched_at` or a human release); otherwise it is held for a human. The care profile stores the caregiver's summary language (`en` or `es`) and the English summary is kept beside the Spanish one. What is not checked: a real Spanish reply through the live Agentboxd inbox. No key was available here. If that score is missing or weak, the existing hold path is already the safe outcome.
 - **Attachments.** Check whether `message.enriched` includes attachment metadata and whether the agent key can read a PDF. Decide if PDF extraction is in scope for this build.
 - **Calendar.** Check whether any calendar integration is available without new credentials. If not, keep it as a plan, not a claim.
 - **Voice.** Check the real microphone path on the demo device. Decide after a 10-minute spike, not before.

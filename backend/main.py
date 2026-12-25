@@ -111,6 +111,7 @@ def config():
             "templates", "appeals", "denial_decoder", "tasks", "profile",
             "contacts", "nudges", "audit_chain", "summary", "persistence",
             "review_trace", "risk_badges", "activity_export", "digest_activity",
+            "bilingual_gate",
         ],
     }
 
@@ -152,6 +153,7 @@ class CareProfileRequest(BaseModel):
     pharmacy: str | None = None
     medications: list[str] | str | None = None
     notes: str | None = None
+    language: str | None = None
 
 
 class ContactRequest(BaseModel):

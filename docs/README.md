@@ -57,7 +57,7 @@ This folder holds the technical material that the README keeps out of the way.
 | `GET` | `/api/export` | Download `advocate-care-log.txt` (plain text; blocked bodies excluded) |
 | `GET` / `POST` | `/api/tasks` | List tasks / add a task (`title`, optional `detail`) |
 | `PATCH` / `DELETE` | `/api/tasks/{id}` | Toggle done or rename a task / remove a task |
-| `GET` / `PUT` | `/api/profile` | Read / update the care profile (`patient_name`, `plan`, `doctor`, `pharmacy`, `medications`, `notes`) |
+| `GET` / `PUT` | `/api/profile` | Read / update the care profile (`patient_name`, `plan`, `doctor`, `pharmacy`, `medications`, `notes`, `language`: `en` or `es`) |
 | `GET` / `POST` | `/api/contacts` | List care-team contacts / add a contact (`name`, `role`, `address`, `phone`) |
 | `DELETE` | `/api/contacts/{id}` | Remove a contact |
 | `POST` | `/api/drafts/{id}/nudge` | Draft a polite follow-up for a sent email (400 if pending, duplicate, or missing) |
@@ -96,7 +96,7 @@ scripts/screenshot.mjs CDP screenshot helper used for the real dashboard capture
 scripts/make_pdf.mjs   Rebuild the dossier and one-pager PDFs from submission/pdf/*.html via headless Chrome
 scripts/capture_pdf_assets.mjs  Capture the dashboard sections used in the PDFs
 scripts/finalize_pdfs.py  Set PDF metadata, validate page counts, and build the upload zip pack
-.github/workflows/ci.yml  CI: backend compile + 28 tests, frontend npm ci + build
+.github/workflows/ci.yml  CI: backend compile + 34 tests, frontend npm ci + build
 docs/                  Master plan, verified impact stats, system prompt, API notes, competitor research, screenshots, GIFs
 submission/            Devpost copy, checklist, gallery images, dossier + one-pager PDFs, HTML sources in submission/pdf/, upload pack zip
 assets/brand/          Logo, palette, and brand exports
@@ -105,13 +105,13 @@ advocate-genhacks-60s.mp4  The 60-second demo film (render sources live in local
 
 ## Continuous integration
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request. It installs backend requirements plus pytest, compiles `backend/`, runs all 28 tests in demo mode, then runs `npm ci` and `npm run build` in `frontend/` on Node 20. It does not deploy; deploying to Deployxa is still a manual step.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request. It installs backend requirements plus pytest, compiles `backend/`, runs all 34 tests in demo mode, then runs `npm ci` and `npm run build` in `frontend/` on Node 20. It does not deploy; deploying to Deployxa is still a manual step.
 
 ## Verification
 
 What was checked in this repo state:
 
-- `python -m pytest -q` → **28 passed** (API end-to-end in demo mode, including v1.3 and v1.4). Three v1.4 tests check the measured counts, the estimate being labeled as one, and that events older than 7 days are excluded.
+- `python -m pytest -q` → **34 passed** (API end-to-end in demo mode, including v1.3, v1.4, and v1.5). Three v1.4 tests check the measured counts, the estimate being labeled as one, and that events older than 7 days are excluded. Six v1.5 tests cover the fixed word map, the language hold for unscored non-English mail, the scored path, Spanish summaries with the English original kept, urgent mail staying verbatim, and profile language validation. The live Agentboxd scoring of a Spanish reply was not tested here — no key or inbox access in this environment.
 - `python -m compileall -q backend` → clean.
 - `cd frontend && npm run build` → Vite production build passes.
 - Headless Chrome browser checks against the built dashboard and demo data: **17 of 17 passed**, covering the digest highlights and time-back estimate, the risk badge and reasoning trace, urgent and action-needed reply states, audit JSON download with a valid chain, a risky edit that raises the badge, a clean edit that restores it, the initial API-error state with retry, and accessibility wiring.
