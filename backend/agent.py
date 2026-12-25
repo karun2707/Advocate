@@ -37,7 +37,7 @@ INBOX_ID: str | None = None  # set once at startup via set_inbox()
 INBOX_ADDRESS: str | None = None
 
 URGENT_MESSAGE = (
-    "⚠️ This may require immediate medical attention. "
+    "This may require immediate medical attention. "
     "Contact the patient's doctor or call 911 now."
 )
 
@@ -726,7 +726,7 @@ def queue_for_human_review(raw_message: dict) -> InboundMessage:
         from_address=sender,
         subject=subject,
         plain_summary=(
-            "⚠️ Advocate flagged this message for human review. "
+            "Advocate flagged this message for human review. "
             "The agent did not auto-process it."
         ),
         raw_body=body,  # caregiver reads the original (not an AI translation)
@@ -926,7 +926,7 @@ def seed_demo() -> dict:
         "demo-reply-billing",
         "billing@torontogeneral.example",
         "Question about the account on file",
-        "⚠️ Advocate flagged this message for human review. The agent did not auto-process it.",
+        "Advocate flagged this message for human review. The agent did not auto-process it.",
         MessageStatus.NEEDS_HUMAN,
         10,
         action_needed=True,

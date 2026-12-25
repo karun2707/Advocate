@@ -1,6 +1,7 @@
 import React from 'react'
 
-// 4 status tiles — the judge's at-a-glance system state.
+// 4 status tiles — the at-a-glance system state. A colored dot carries the
+// meaning; the numbers stay quiet.
 export default function StatusRow({ pendingCount, sentCount, repliesCount, blockedCount }) {
   const tiles = [
     { label: 'Pending approval', value: pendingCount, cls: 'stat-pending' },
@@ -12,8 +13,11 @@ export default function StatusRow({ pendingCount, sentCount, repliesCount, block
     <div className="stats-grid">
       {tiles.map((t) => (
         <div key={t.label} className={`stat-card ${t.cls}`}>
+          <div className="stat-label">
+            <span className="stat-dot" aria-hidden="true" />
+            {t.label}
+          </div>
           <div className="stat-value">{t.value}</div>
-          <div className="stat-label">{t.label}</div>
         </div>
       ))}
     </div>

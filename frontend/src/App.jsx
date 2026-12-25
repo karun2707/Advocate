@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
+import Sidebar from './components/Sidebar.jsx'
 import StatusRow from './components/StatusRow.jsx'
 import GoalInput from './components/GoalInput.jsx'
 import DraftApproval from './components/DraftApproval.jsx'
@@ -18,9 +19,41 @@ import Glossary from './components/panels/Glossary.jsx'
 
 const DEFAULT_INBOX_ADDRESS = 'advocate-dad@homingbox.net'
 
+const VIEW_META = {
+  today: {
+    title: 'Today',
+    subtitle:
+      'Advocate drafts the emails, tracks the replies, and turns insurance jargon into plain English. Nothing sends until you approve it.',
+  },
+  approvals: {
+    title: 'Approvals',
+    subtitle:
+      'Review every draft before it sends. Automated checks are a helper, not a guarantee — you are the final reviewer.',
+  },
+  inbox: {
+    title: 'Inbox',
+    subtitle:
+      'Replies are summarized, never diagnosed. Urgent clinical language stays verbatim, and hostile mail is stopped before the agent reads it.',
+  },
+  care: {
+    title: 'Care',
+    subtitle: 'Saved once, used in every draft. Tasks, care profile, and appeal letters.',
+  },
+  records: {
+    title: 'Records',
+    subtitle: 'A sealed record of everything Advocate did. Any edit is visible in the chain.',
+  },
+}
+
 const byNewest = (a, b) => (b.created_at || '').localeCompare(a.created_at || '')
 
+function viewFromHash() {
+  const name = window.location.hash.replace('#', '')
+  return VIEW_META[name] ? name : 'today'
+}
+
 export default function App() {
+  const [view, setView] = useState(viewFromHash)
   const [drafts, setDrafts] = useState([])
   const [messages, setMessages] = useState([])
   const [events, setEvents] = useState([])
@@ -101,6 +134,17 @@ export default function App() {
       .catch(() => {})
   }, [])
 
+  // Views have plain links: /#approvals, /#inbox, /#care, /#records.
+  useEffect(() => {
+    const onHash = () => {
+      setView(viewFromHash())
+      setSearch('')
+      setReplyFilter('all')
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
   // Browser tab title shows urgent and pending counts at a glance.
   const urgentOpen = messages.filter(
     (m) => m.status === 'urgent' && !acknowledgedIds.has(m.id)
@@ -108,13 +152,22 @@ export default function App() {
   const pendingTotal = drafts.filter((d) => d.status === 'pending_approval').length
   useEffect(() => {
     if (urgentOpen > 0) {
-      document.title = `⚠️ ${urgentOpen} urgent — Advocate`
+      document.title = `${urgentOpen} urgent — Advocate`
     } else if (pendingTotal > 0) {
       document.title = `${pendingTotal} to approve — Advocate`
     } else {
       document.title = 'Advocate — Healthcare admin for caregivers'
     }
   }, [urgentOpen, pendingTotal])
+
+  function changeView(next) {
+    setView(next)
+    if (window.location.hash !== `#${next}`) {
+      window.history.replaceState(null, '', `#${next}`)
+    }
+    setSearch('')
+    setReplyFilter('all')
+  }
 
   async function handlePause() {
     setPausing(true)
@@ -142,7 +195,7 @@ export default function App() {
       setAcknowledgedIds(new Set())
       setSearch('')
       setReplyFilter('all')
-      notify('Demo scenario loaded — every section is filled')
+      notify('Demo scenario loaded')
       await refresh()
     } catch (e) {
       setDemoError('Could not load the demo scenario. Demo tools may be disabled.')
@@ -212,6 +265,10 @@ export default function App() {
   const allBlocked = messages.filter((m) => m.status === 'blocked')
   const urgentMessages = messages.filter((m) => m.status === 'urgent').sort(byNewest)
   const inboxItems = [...urgentMessages, ...allReplies].sort(byNewest)
+  const attentionCount = messages.filter(
+    (m) => m.status === 'urgent' || m.status === 'needs_human'
+  ).length
+  const openTasks = tasks.filter((t) => !t.done).length
 
   // Search + reply filter.
   const q = search.trim().toLowerCase()
@@ -232,52 +289,35 @@ export default function App() {
   const blockedMessages = allBlocked.filter((m) => matches(m.subject, m.from_address, m.blocked_reason))
   const filteredEvents = events.filter((ev) => matches(ev.title, ev.detail, ev.kind))
 
+  const meta = VIEW_META[view] || VIEW_META.today
+  const navCounts = {
+    approvals: allPending.length,
+    inbox: attentionCount,
+    care: openTasks,
+  }
+
   return (
-    <div className="app">
+    <div className="shell">
       <a className="skip-link" href="#main">Skip to main content</a>
 
-      <header className="topbar">
-        <div className="brand">
-          <img className="brand-mark" src="/favicon-192.png" alt="Advocate logo" />
-          <div>
-            <h1>Advocate</h1>
-            <p className="brand-tagline">Caregiver healthcare admin</p>
-            <span className="inbox-chip">
-              <span className="dot" />
-              {config.inbox_address || DEFAULT_INBOX_ADDRESS}
-            </span>
-            {config.demo_mode && (
-              <span className="badge badge-amber" style={{ marginLeft: 6 }}>Demo mode</span>
-            )}
-          </div>
-        </div>
-        <div className="top-actions">
-          <button className="btn btn-ghost" onClick={handleExport} title="Download a plain-text care log">
-            Download care log
-          </button>
-          <button
-            className="btn btn-danger"
-            onClick={handlePause}
-            disabled={pausing || paused}
-            title="Pause Advocate — stops every send immediately"
-          >
-            {paused ? 'Paused' : pausing ? 'Pausing…' : 'Pause Advocate'}
-          </button>
-        </div>
-      </header>
+      <Sidebar
+        view={view}
+        onView={changeView}
+        counts={navCounts}
+        urgentOpen={urgentOpen}
+        inboxAddress={config.inbox_address || DEFAULT_INBOX_ADDRESS}
+        demoMode={config.demo_mode}
+        demoTools={config.demo_tools}
+        paused={paused}
+        pausing={pausing}
+        demoBusy={demoBusy}
+        onPause={handlePause}
+        onSeed={handleSeed}
+        onReset={handleReset}
+        onExport={handleExport}
+      />
 
-      {initialLoaded && loadError && (
-        <div className="connection-banner" role="alert">
-          <span>
-            <strong>Connection problem.</strong> {loadError} Showing the last known data.
-          </span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => refresh()}>
-            Retry now
-          </button>
-        </div>
-      )}
-
-      <main id="main" aria-busy={!initialLoaded}>
+      <main id="main" className="main" aria-busy={!initialLoaded}>
         {!initialLoaded ? (
           loadError ? (
             <div className="loading-state loading-error" role="alert">
@@ -298,44 +338,24 @@ export default function App() {
           )
         ) : (
           <>
+            {initialLoaded && loadError && (
+              <div className="connection-banner" role="alert">
+                <span>
+                  <strong>Connection problem.</strong> {loadError} Showing the last known data.
+                </span>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => refresh()}>
+                  Retry now
+                </button>
+              </div>
+            )}
+
             {paused && (
-              <div className="demo-bar">
-                <span><strong>Paused.</strong> No emails will be sent. Use “Reset” in demo mode or restart the app to reactivate.</span>
+              <div className="notice-bar" role="status">
+                <strong>Paused.</strong> No emails will be sent. Use Reset in demo mode or
+                restart the app to reactivate.
               </div>
             )}
             {pauseError && <p className="form-error" role="alert">{pauseError}</p>}
-
-            <section className="hero">
-              <h2>Healthcare paperwork, handled.</h2>
-              <p>
-                Advocate drafts the emails, tracks the replies, and turns insurance jargon into
-                plain English. Nothing sends until you approve it.
-              </p>
-              <div className="hero-steps">
-                <span className="hero-step"><b>01</b> Draft</span>
-                <span className="hero-step"><b>02</b> You approve</span>
-                <span className="hero-step"><b>03</b> Replies in plain English</span>
-                <span className="hero-step"><b>04</b> Hostile mail blocked before the agent reads it</span>
-              </div>
-            </section>
-
-            {config.demo_tools && (
-              <div className="demo-bar">
-                <span>
-                  <strong>{config.demo_mode ? 'Demo mode' : 'Demo tools'}.</strong>{' '}
-                  Load a complete caregiving scenario to try every section — pending drafts,
-                  replies, urgent alert, to-do list, care profile, and blocked phishing mail.
-                </span>
-                <div className="demo-actions">
-                  <button className="btn btn-primary btn-sm" onClick={handleSeed} disabled={demoBusy}>
-                    {demoBusy ? 'Working…' : 'Load demo scenario'}
-                  </button>
-                  <button className="btn btn-ghost btn-sm" onClick={handleReset} disabled={demoBusy}>
-                    Reset
-                  </button>
-                </div>
-              </div>
-            )}
             {demoError && <p className="form-error" role="alert">{demoError}</p>}
 
             <UrgentAlertBanner
@@ -344,58 +364,92 @@ export default function App() {
               onAcknowledge={acknowledge}
             />
 
-            <StatusRow
-              pendingCount={allPending.length}
-              sentCount={allSent.length}
-              repliesCount={allReplies.length}
-              blockedCount={allBlocked.length}
-            />
+            <header className="page-head">
+              <h1>{meta.title}</h1>
+              <p>{meta.subtitle}</p>
+              {view === 'today' && (
+                <div className="page-steps">
+                  <span><b>01</b>Draft</span>
+                  <span><b>02</b>You approve</span>
+                  <span><b>03</b>Replies in plain English</span>
+                  <span><b>04</b>Hostile mail blocked before the agent reads it</span>
+                </div>
+              )}
+            </header>
 
-            <WeeklySummary summary={summary} onPrint={() => window.print()} />
+            {view === 'today' && (
+              <>
+                <StatusRow
+                  pendingCount={allPending.length}
+                  sentCount={allSent.length}
+                  repliesCount={allReplies.length}
+                  blockedCount={allBlocked.length}
+                />
+                <WeeklySummary summary={summary} onPrint={() => window.print()} />
+                {messages.length === 0 && drafts.length === 0 && (
+                  <div className="section">
+                    <h2>Start here</h2>
+                    <p className="section-empty">
+                      No drafts or replies yet. Go to Approvals to describe what you need, or
+                      load the demo scenario from the sidebar.
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
 
-            <SearchFilterBar
-              search={search}
-              onSearch={setSearch}
-              filter={replyFilter}
-              onFilter={setReplyFilter}
-            />
+            {view === 'approvals' && (
+              <>
+                <GoalInput onSubmitted={refresh} paused={paused} templates={templates} notify={notify} />
+                <DraftApproval pendingDrafts={pendingDrafts} onAction={refresh} paused={paused} notify={notify} />
+                <SentList
+                  sentDrafts={sentDrafts}
+                  messages={messages}
+                  allDrafts={drafts}
+                  onAction={refresh}
+                  notify={notify}
+                  paused={paused}
+                />
+              </>
+            )}
 
-            <GoalInput onSubmitted={refresh} paused={paused} templates={templates} notify={notify} />
+            {view === 'inbox' && (
+              <>
+                <SearchFilterBar
+                  search={search}
+                  onSearch={setSearch}
+                  filter={replyFilter}
+                  onFilter={setReplyFilter}
+                />
+                <InboxView messages={filteredInbox} />
+                <BlockedLog blockedMessages={blockedMessages} />
+              </>
+            )}
 
-            <DraftApproval pendingDrafts={pendingDrafts} onAction={refresh} paused={paused} notify={notify} />
+            {view === 'care' && (
+              <>
+                <TasksPanel tasks={tasks} onAction={refresh} notify={notify} paused={paused} />
+                <CareProfilePanel
+                  profile={profile}
+                  contacts={contacts}
+                  onAction={refresh}
+                  notify={notify}
+                  paused={paused}
+                />
+                <AppealPanel onAction={refresh} notify={notify} paused={paused} />
+              </>
+            )}
 
-            <SentList
-              sentDrafts={sentDrafts}
-              messages={messages}
-              allDrafts={drafts}
-              onAction={refresh}
-              notify={notify}
-              paused={paused}
-            />
-
-            <TasksPanel tasks={tasks} onAction={refresh} notify={notify} paused={paused} />
-
-            <InboxView messages={filteredInbox} />
-
-            <BlockedLog blockedMessages={blockedMessages} />
-
-            <AppealPanel onAction={refresh} notify={notify} paused={paused} />
-
-            <CareProfilePanel
-              profile={profile}
-              contacts={contacts}
-              onAction={refresh}
-              notify={notify}
-              paused={paused}
-            />
-
-            <ActivityTimeline
-              events={filteredEvents}
-              verification={verification}
-              onExport={handleAuditExport}
-            />
-
-            <Glossary />
+            {view === 'records' && (
+              <>
+                <ActivityTimeline
+                  events={filteredEvents}
+                  verification={verification}
+                  onExport={handleAuditExport}
+                />
+                <Glossary />
+              </>
+            )}
 
             <footer className="footer">
               <div>

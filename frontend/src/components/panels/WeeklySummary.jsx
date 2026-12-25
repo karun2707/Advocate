@@ -38,35 +38,35 @@ export default function WeeklySummary({ summary, onPrint }) {
     <section className="section sc-summary">
       <div className="summary-head">
         <div>
-          <h2>This week at a glance</h2>
+          <h2>This week</h2>
           <p className="summary-headline">{summary.headline}</p>
         </div>
         <button type="button" className="btn btn-ghost btn-sm no-print" onClick={onPrint}>
           Print summary
         </button>
       </div>
-      <div className="summary-stats">
+      <div className="summary-counts">
         {stats.map(([label, value]) => (
-          <div key={label} className="summary-stat">
-            <span className="summary-stat-value">{value ?? 0}</span>
-            <span className="summary-stat-label">{label}</span>
-          </div>
-        ))}
-        {measuredStats.length > 0 && (
-          <div className="summary-stat-divider" aria-hidden="true" />
-        )}
-        {measuredStats.map(([label, value]) => (
-          <div key={label} className="summary-stat summary-stat-measured">
-            <span className="summary-stat-value">{value ?? 0}</span>
-            <span className="summary-stat-label">{label}</span>
-          </div>
+          <span key={label} className="summary-count-item">
+            <b>{value ?? 0}</b> {label}
+          </span>
         ))}
       </div>
       <p className="summary-count-note">
         {hasMeasured
           ? "Counts are real events from the last 7 days, from Advocate's audit log."
-          : "No admin actions recorded in the last 7 days yet."}
+          : 'No admin actions recorded in the last 7 days yet.'}
       </p>
+      {measuredStats.length > 0 && (
+        <div className="measured-grid">
+          {measuredStats.map(([label, value]) => (
+            <div key={label} className="summary-stat summary-stat-measured">
+              <span className="summary-stat-value">{value ?? 0}</span>
+              <span className="summary-stat-label">{label}</span>
+            </div>
+          ))}
+        </div>
+      )}
       {hasDidBlock && (
         <div className="summary-did">
           {highlights.length > 0 && (

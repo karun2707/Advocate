@@ -1,13 +1,15 @@
 // Capture individual dashboard sections for the PDF dossier.
 // Usage: node scripts/capture_pdf_assets.mjs
 // Needs the app on :8000 (demo scenario seeded) and Chrome CDP on :9333.
+// The dashboard has five views (#today, #approvals, #inbox, #care, #records);
+// the script visits each view and crops every matching section.
 import { mkdirSync, writeFileSync } from 'node:fs'
 
-const url = 'http://127.0.0.1:8000/'
+const base = process.env.APP_URL || 'http://127.0.0.1:8000/'
 mkdirSync('submission/assets/pdf', { recursive: true })
-await fetch('http://127.0.0.1:8000/api/demo/seed', { method: 'POST' })
+await fetch(`${base}api/demo/seed`, { method: 'POST' })
 
-const target = await fetch(`http://127.0.0.1:9333/json/new?${encodeURIComponent(url)}`, { method: 'PUT' }).then((r) => r.json())
+const target = await fetch(`http://127.0.0.1:9333/json/new?${encodeURIComponent(base)}`, { method: 'PUT' }).then((r) => r.json())
 const ws = new WebSocket(target.webSocketDebuggerUrl)
 let nextId = 1
 const pending = new Map()
@@ -30,15 +32,12 @@ const evaluate = async (expression) => {
 
 await send('Page.enable')
 await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 2, mobile: false })
-await send('Page.navigate', { url })
-await new Promise((r) => setTimeout(r, 3000))
-// Open the first draft's reasoning trace so the PDF shows it.
-await evaluate(`(() => { const d = document.querySelector('.sc-drafts .item-card details.why-draft'); if (d) d.open = true; })()`)
-await new Promise((r) => setTimeout(r, 250))
 
-const sections = await evaluate(`(() => {
+const VIEWS = ['today', 'approvals', 'inbox', 'care', 'records']
+
+const collect = `(() => {
   const map = [
-    ['summary', 'This week at a glance'],
+    ['summary', 'This week'],
     ['goal', 'New goal'],
     ['drafts', 'Pending approval'],
     ['sent', 'Sent'],
@@ -54,21 +53,35 @@ const sections = await evaluate(`(() => {
     const title = el.querySelector('h2')?.innerText || '';
     const found = map.find(([, prefix]) => title.startsWith(prefix));
     if (!found) return;
+    if (out.some((o) => o.key === found[0])) return;
     const r = el.getBoundingClientRect();
     out.push({ key: found[0], x: r.left + window.scrollX, y: r.top + window.scrollY, width: r.width, height: r.height });
   });
   return out;
-})()`)
+})()`
 
-for (const s of sections) {
-  const shot = await send('Page.captureScreenshot', {
-    format: 'png',
-    captureBeyondViewport: true,
-    clip: { x: s.x, y: s.y, width: s.width, height: Math.min(s.height, 2600), scale: 1 },
-  })
-  const file = `submission/assets/pdf/${s.key}.png`
-  writeFileSync(file, Buffer.from(shot.data, 'base64'))
-  console.log(`saved ${file} (${Math.round(s.width)}x${Math.round(Math.min(s.height, 2600))} css px)`)
+const seen = new Set()
+for (const view of VIEWS) {
+  await send('Page.navigate', { url: `${base}#${view}` })
+  await new Promise((r) => setTimeout(r, 2500))
+  // Open the first draft's reasoning trace so the PDF shows it.
+  if (view === 'approvals') {
+    await evaluate(`(() => { const d = document.querySelector('.sc-drafts .item-card details.why-draft'); if (d) d.open = true; })()`)
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  const sections = await evaluate(collect)
+  for (const s of sections) {
+    if (seen.has(s.key)) continue
+    seen.add(s.key)
+    const shot = await send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: true,
+      clip: { x: s.x, y: s.y, width: s.width, height: Math.min(s.height, 2600), scale: 1 },
+    })
+    const file = `submission/assets/pdf/${s.key}.png`
+    writeFileSync(file, Buffer.from(shot.data, 'base64'))
+    console.log(`saved ${file} (${Math.round(s.width)}x${Math.round(Math.min(s.height, 2600))} css px)`)
+  }
 }
 
 await fetch(`http://127.0.0.1:9333/json/close/${target.id}`)

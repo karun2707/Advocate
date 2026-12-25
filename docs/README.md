@@ -85,13 +85,13 @@ backend/
   prompts.py           System prompt + draft, translation, appeal, and denial prompts
   models.py            Pydantic models: Goal, DraftEmail, InboundMessage, ActivityEvent, Task, CareProfile, Contact
 frontend/
-  src/App.jsx          Dashboard shell: polling, header, search/filter, demo controls, export, pause, toasts
-  src/components/      StatusRow, GoalInput, DraftApproval, SentList, InboxView, BlockedLog, UrgentAlertBanner
+  src/App.jsx          Dashboard shell: five views (Today, Approvals, Inbox, Care, Records), polling, search/filter, export, pause, toasts
+  src/components/      Sidebar, StatusRow, GoalInput, DraftApproval, SentList, InboxView, BlockedLog, UrgentAlertBanner, LanguageSelect
   src/components/panels/  WeeklySummary, TasksPanel, AppealPanel, CareProfilePanel, ActivityTimeline, Glossary
-  src/components/ui/   ToastHost, SearchFilterBar
+  src/components/ui/   Icon, ToastHost, SearchFilterBar
   src/styles.css       Brand stylesheet (palette from assets/brand/README.md), responsive + print rules
   src/api.js           All HTTP calls
-tests/                 test_advocate.py (core flows) + test_features.py (extended features, incl. measured counts) — pytest + TestClient
+tests/                 test_advocate.py (core flows) + test_features.py (extended features, incl. measured counts) + test_bilingual.py (language gate) — pytest + TestClient
 scripts/screenshot.mjs CDP screenshot helper used for the real dashboard captures
 scripts/make_pdf.mjs   Rebuild the dossier and one-pager PDFs from submission/pdf/*.html via headless Chrome
 scripts/capture_pdf_assets.mjs  Capture the dashboard sections used in the PDFs

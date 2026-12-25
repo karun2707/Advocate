@@ -88,7 +88,7 @@ An audit trail you can verify and share.
 - **Tamper-evident audit chain** — every timeline event is sealed with a SHA-256 hash of the previous event. `GET /api/activity/verify` checks the chain; the UI shows "Chain verified".
 - **Audit log JSON export** — `GET /api/activity/export` and a Download audit log button return `advocate-audit-log.json` with export time, chain verification, and every event.
 - **Care-log export** — `GET /api/export` downloads a plain-text record you can share with family or a doctor. Blocked content is excluded.
-- **Weekly summary + print** — "This week at a glance" shows pending items, open tasks, urgent alerts, blocked mail, and the last 7 days of real counts from the audit log (emails approved, replies translated, hostile mail blocked, appeals and denials drafted, tasks added). Beside them, an admin-time-back estimate with its rates and basis printed on screen. The page says plainly: counts are real, the minutes are not measured. "Print summary" prints a clean care sheet.
+- **Weekly summary + print** — "This week" shows pending items, open tasks, urgent alerts, blocked mail, and the last 7 days of real counts from the audit log (emails approved, replies translated, hostile mail blocked, appeals and denials drafted, tasks added). Beside them, an admin-time-back estimate with its rates and basis printed on screen. The page says plainly: counts are real, the minutes are not measured. "Print summary" prints a clean care sheet.
 
 ### 5. Run the caregiver's care
 
@@ -124,7 +124,7 @@ Getting the product into a judge's hands and onto a deploy target. The demo star
 
 The demo starts in a minute.
 
-- **Local demo mode** — no keys needed. The backend simulates the inbox, sends, and polling. Click **Load demo scenario** to fill every dashboard section.
+- **Local demo mode** — no keys needed. The backend simulates the inbox, sends, and polling. Click **Load demo** in the sidebar to fill every view.
 - **Live services** — set the Agentboxd key and inbox, an LLM provider and key, and `PUBLIC_URL` so the webhook registers itself. The inbox must have the caregiver's recipients on its allow-list.
 - **Docker** — a multi-stage image builds the React dashboard and serves it from FastAPI on `${PORT:-8000}`.
 - **Deployxa** — one service from this repo's Dockerfile, with env vars from the table below. GenHacks note: the only sponsor prize listed on the event page is **Best Use of Deployxa**. See [`docs/competitor-research.md`](docs/competitor-research.md).
@@ -198,7 +198,7 @@ npm run dev            # http://localhost:5173  (proxies /api and /webhooks to :
 # or: npm run build    # writes frontend/dist, served by FastAPI at :8000
 ```
 
-Click **Load demo scenario** to fill every dashboard section. Type a goal, approve or edit a draft, download the care log, and pause Advocate.
+Click **Load demo** in the sidebar to fill every view. Type a goal, approve or edit a draft, download the care log, and pause Advocate.
 
 The full developer reference — API endpoints, environment variables, project structure, and test and verification details — lives in [`docs/README.md`](docs/README.md).
 

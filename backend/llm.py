@@ -223,7 +223,7 @@ def _demo(messages: list[dict]) -> str:
             if kw in low:
                 return _json.dumps({
                     "urgent": True,
-                    "escalation_message": "⚠️ This may require immediate medical attention. Contact the patient's doctor or call 911 now.",
+                    "escalation_message": "This may require immediate medical attention. Contact the patient's doctor or call 911 now.",
                     "raw_content": body[:400],
                 })
 

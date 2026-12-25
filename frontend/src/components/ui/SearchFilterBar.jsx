@@ -1,4 +1,5 @@
 import React from 'react'
+import Icon from './Icon.jsx'
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -8,20 +9,20 @@ const FILTERS = [
   { id: 'processed', label: 'Processed' },
 ]
 
-// One search box filters drafts, replies, blocked mail, and timeline events.
-// The chips filter the replies feed by state.
+// One search box filters replies and blocked mail; the chips filter the
+// replies feed by state.
 export default function SearchFilterBar({ search, onSearch, filter, onFilter }) {
   return (
     <section className="search-bar" aria-label="Search and filters">
       <div className="search-row">
-        <span className="search-icon" aria-hidden="true">⌕</span>
+        <Icon name="search" size={16} className="search-icon" />
         <input
           className="field search-input"
           type="search"
-          placeholder="Search drafts, replies, blocked mail, timeline…"
+          placeholder="Search replies and blocked mail…"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
-          aria-label="Search the dashboard"
+          aria-label="Search replies and blocked mail"
         />
         {search && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSearch('')}>
